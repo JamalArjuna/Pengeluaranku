@@ -1,22 +1,16 @@
-# Android Studio
 *.iml
-.idea/
-
-# Gradle
-.gradle/
-build/
-**/build/
-
-# Local configuration
-/local.properties
-
-# Local AI Agent / Product Documentation
+.gradle
 /products/
-
-# OS generated files
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
 .DS_Store
-
-# Android
+/build
 /captures
 .externalNativeBuild
 .cxx
+local.properties
