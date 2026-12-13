@@ -65,6 +65,7 @@ dependencies {
     ksp(libs.androidx.room3.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.sqlite.bundled.jvm)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
