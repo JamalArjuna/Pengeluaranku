@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +46,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -78,6 +82,7 @@ fun TransactionFormScreen(
     modifier: Modifier = Modifier,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
 
     BackHandler(enabled = !form.isSaving, onBack = onDismiss)
 
@@ -108,6 +113,7 @@ fun TransactionFormScreen(
                 OutlinedTextField(
                     value = form.amountInput,
                     onValueChange = onAmountChanged,
+                    enabled = !form.isSaving,
                     label = { Text("Nominal (Rp)") },
                     prefix = { Text("Rp") },
                     singleLine = true,
@@ -155,11 +161,29 @@ fun TransactionFormScreen(
                         FilterChip(
                             selected = selected,
                             onClick = { onTypeSelected(type) },
+                            enabled = !form.isSaving,
                             shape = RoundedCornerShape(8.dp),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = !form.isSaving,
+                                selected = selected,
+                                borderColor = MaterialTheme.colorScheme.outline,
+                            ),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                             ),
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                             modifier = Modifier.heightIn(min = 48.dp),
                             label = { Text(transactionTypeLabel(type)) },
                         )
@@ -183,11 +207,29 @@ fun TransactionFormScreen(
                         FilterChip(
                             selected = selected,
                             onClick = { onCategorySelected(category) },
+                            enabled = !form.isSaving,
                             shape = RoundedCornerShape(8.dp),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = !form.isSaving,
+                                selected = selected,
+                                borderColor = MaterialTheme.colorScheme.outline,
+                            ),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                             ),
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                             modifier = Modifier.heightIn(min = 48.dp),
                             label = { Text(category) },
                         )
@@ -199,7 +241,8 @@ fun TransactionFormScreen(
                 OutlinedTextField(
                     value = form.merchant,
                     onValueChange = onMerchantChanged,
-                    label = { Text("Toko atau keterangan (opsional)") },
+                    enabled = !form.isSaving,
+                    label = { Text("Toko / catatan (opsional)") },
                     placeholder = { Text("Misal: Warung makan") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -215,18 +258,55 @@ fun TransactionFormScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+                val formattedDate = formatLocalDate(form.date)
                 OutlinedButton(
                     onClick = { showDatePicker = true },
+                    enabled = !form.isSaving,
                     shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp),
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = "Tanggal transaksi: $formattedDate. Ketuk untuk mengubah."
+                        },
                 ) {
-                    Text(
-                        text = formatLocalDate(form.date),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                    if (isLargeFont) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = formattedDate,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            Text(
+                                text = "Ubah tanggal",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = formattedDate,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "Ubah",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
 
                 if (form.submitError != null) {
@@ -283,6 +363,7 @@ fun TransactionFormScreen(
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            shape = RoundedCornerShape(8.dp),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -308,7 +389,9 @@ fun TransactionFormScreen(
                 }
             },
         ) {
-            DatePicker(state = pickerState)
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                DatePicker(state = pickerState)
+            }
         }
     }
 

@@ -24,6 +24,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.nio.file.Files
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -154,6 +155,151 @@ class HomeViewModelTest {
         viewModel.retry()
         val recovered = awaitReady(viewModel)
         assertEquals(0L, recovered.summary.totalExpense)
+    }
+
+    @Test
+    fun summaryCalculation_countsIncomeExcludesTransferAndSortsCategoriesDescending() = runBlocking {
+        val viewModel = createViewModel()
+        awaitReady(viewModel)
+
+        viewModel.openAddForm()
+        viewModel.onAmountInputChanged("15000")
+        viewModel.onTypeSelected(TransactionType.EXPENSE)
+        viewModel.onCategorySelected("Transportasi")
+        viewModel.saveTransaction()
+
+        viewModel.openAddForm()
+        viewModel.onAmountInputChanged("80000")
+        viewModel.onTypeSelected(TransactionType.EXPENSE)
+        viewModel.onCategorySelected("Makan")
+        viewModel.saveTransaction()
+
+        viewModel.openAddForm()
+        viewModel.onAmountInputChanged("500000")
+        viewModel.onTypeSelected(TransactionType.INCOME)
+        viewModel.onCategorySelected("Lainnya")
+        viewModel.saveTransaction()
+
+        viewModel.openAddForm()
+        viewModel.onAmountInputChanged("200000")
+        viewModel.onTypeSelected(TransactionType.TRANSFER)
+        viewModel.onCategorySelected("Lainnya")
+        viewModel.saveTransaction()
+
+        val ready = awaitReady(viewModel) {
+            it.groups.sumOf { g -> g.items.size } == 4
+        }
+        assertEquals(95_000L, ready.summary.totalExpense)
+        assertEquals(500_000L, ready.summary.totalIncome)
+        assertEquals(
+            listOf(
+                CategoryExpenseItem("Makan", 80_000L),
+                CategoryExpenseItem("Transportasi", 15_000L),
+            ),
+            ready.categoryExpenses,
+        )
+    }
+
+    @Test
+    fun editDateToDifferentMonth_movesTransactionAndSwitchesSelectedMonth() = runBlocking {
+        val viewModel = createViewModel()
+        awaitReady(viewModel)
+
+        viewModel.openAddForm()
+        viewModel.onAmountInputChanged("30000")
+        viewModel.onDateSelected(LocalDate.of(2026, 12, 5))
+        viewModel.saveTransaction()
+        val inserted = awaitReady(viewModel) { it.groups.size == 1 }.groups.single().items.single()
+
+        viewModel.openEditForm(inserted)
+        viewModel.onDateSelected(LocalDate.of(2026, 11, 20))
+        viewModel.saveTransaction()
+
+        val switchedState = withTimeout(2_000L) {
+            viewModel.uiState.first {
+                it.form == null && it.selectedMonth == YearMonth.of(2026, 11)
+            }
+        }
+        assertEquals("November 2026", switchedState.monthLabel)
+        val novReady = awaitReady(viewModel) { it.summary.totalExpense == 30_000L }
+        assertEquals(1, novReady.groups.size)
+    }
+
+    @Test
+    fun dismissDeleteConfirmation_keepsTransactionIntact() = runBlocking {
+        val viewModel = createViewModel()
+        awaitReady(viewModel)
+
+        viewModel.openAddForm()
+        viewModel.onAmountInputChanged("12000")
+        viewModel.saveTransaction()
+        val inserted = awaitReady(viewModel) { it.groups.size == 1 }.groups.single().items.single()
+
+        viewModel.openEditForm(inserted)
+        viewModel.requestDeleteConfirmation()
+        assertTrue(viewModel.uiState.value.form?.showDeleteConfirmation == true)
+        viewModel.dismissDeleteConfirmation()
+        assertTrue(viewModel.uiState.value.form?.showDeleteConfirmation == false)
+        viewModel.dismissForm()
+
+        val ready = awaitReady(viewModel)
+        assertEquals(12_000L, ready.summary.totalExpense)
+        assertEquals(1, ready.groups.single().items.size)
+    }
+
+    @Test
+    fun fileBackedDatabase_persistsTransactionAcrossReopen() = runBlocking {
+        val tempDir = Files.createTempDirectory("catatin-m2-persist").toFile()
+        val dbFile = tempDir.resolve("catatin.db")
+        val firstScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val secondScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val firstDb = Room.databaseBuilder<CatatinDatabase>(name = dbFile.absolutePath)
+                .setDriver(BundledSQLiteDriver())
+                .build()
+            try {
+                val firstVm = HomeViewModel.forTest(
+                    repository = TransactionRepositoryImpl(firstDb.transactionDao()),
+                    zoneId = zone,
+                    todayProvider = { today },
+                    initialMonth = month,
+                    scope = firstScope,
+                )
+                awaitReady(firstVm)
+                firstVm.openAddForm()
+                firstVm.onAmountInputChanged("75000")
+                firstVm.onCategorySelected("Belanja")
+                firstVm.onMerchantChanged("Minimarket")
+                firstVm.saveTransaction()
+                awaitReady(firstVm) { it.summary.totalExpense == 75_000L }
+            } finally {
+                firstScope.cancel()
+                firstDb.close()
+            }
+
+            val secondDb = Room.databaseBuilder<CatatinDatabase>(name = dbFile.absolutePath)
+                .setDriver(BundledSQLiteDriver())
+                .build()
+            try {
+                val secondVm = HomeViewModel.forTest(
+                    repository = TransactionRepositoryImpl(secondDb.transactionDao()),
+                    zoneId = zone,
+                    todayProvider = { today },
+                    initialMonth = month,
+                    scope = secondScope,
+                )
+                val reopened = awaitReady(secondVm) { it.summary.totalExpense == 75_000L }
+                val persisted = reopened.groups.single().items.single()
+                assertEquals(75_000L, persisted.amount)
+                assertEquals("Belanja", persisted.category)
+                assertEquals("Minimarket", persisted.merchant)
+            } finally {
+                secondScope.cancel()
+                secondDb.close()
+            }
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 
     private fun createViewModel(): HomeViewModel =
