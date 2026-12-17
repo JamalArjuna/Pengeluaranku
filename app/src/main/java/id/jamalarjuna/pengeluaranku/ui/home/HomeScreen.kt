@@ -55,6 +55,7 @@ fun HomeScreen(
     onAddClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
     onRetry: () -> Unit,
+    onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -95,6 +96,7 @@ fun HomeScreen(
                 monthLabel = uiState.monthLabel,
                 onPreviousMonth = onPreviousMonth,
                 onNextMonth = onNextMonth,
+                onSettingsClick = onSettingsClick,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
@@ -121,6 +123,7 @@ private fun MonthSelectorBar(
     monthLabel: String,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    onSettingsClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -158,6 +161,18 @@ private fun MonthSelectorBar(
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = "Bulan berikutnya",
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        IconButton(
+            onClick = onSettingsClick,
+            modifier = Modifier
+                .widthIn(min = 48.dp)
+                .heightIn(min = 48.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = "Pengaturan",
                 tint = MaterialTheme.colorScheme.onBackground,
             )
         }

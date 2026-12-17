@@ -1,53 +1,128 @@
 package id.jamalarjuna.pengeluaranku
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import dagger.hilt.android.AndroidEntryPoint
 import id.jamalarjuna.pengeluaranku.ui.home.HomeScreen
 import id.jamalarjuna.pengeluaranku.ui.home.HomeViewModel
 import id.jamalarjuna.pengeluaranku.ui.home.TransactionFormScreen
+import id.jamalarjuna.pengeluaranku.ui.settings.NotificationPermissionInfoScreen
+import id.jamalarjuna.pengeluaranku.ui.settings.SettingsScreen
+import id.jamalarjuna.pengeluaranku.ui.settings.SettingsViewModel
 import id.jamalarjuna.pengeluaranku.ui.theme.PengeluarankuTheme
+
+private enum class AppScreen {
+    HOME,
+    SETTINGS,
+    NOTIFICATION_PERMISSION_INFO,
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private lateinit var settingsViewModel: SettingsViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val viewModel = ViewModelProvider(this)[HomeViewModel::class.java]
+        val homeViewModel = ViewModelProvider(this)[HomeViewModel::class.java]
+        settingsViewModel = ViewModelProvider(this)[SettingsViewModel::class.java]
+
         setContent {
             PengeluarankuTheme {
-                val uiState by viewModel.uiState.collectAsState()
-                val form = uiState.form
+                val homeUiState by homeViewModel.uiState.collectAsState()
+                val settingsUiState by settingsViewModel.uiState.collectAsState()
+                var currentScreen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
+
+                val form = homeUiState.form
                 if (form != null) {
                     TransactionFormScreen(
                         form = form,
-                        onAmountChanged = viewModel::onAmountInputChanged,
-                        onTypeSelected = viewModel::onTypeSelected,
-                        onCategorySelected = viewModel::onCategorySelected,
-                        onMerchantChanged = viewModel::onMerchantChanged,
-                        onDateSelected = viewModel::onDateSelected,
-                        onSaveClick = viewModel::saveTransaction,
-                        onDeleteClick = viewModel::requestDeleteConfirmation,
-                        onConfirmDelete = viewModel::confirmDeleteTransaction,
-                        onDismissDelete = viewModel::dismissDeleteConfirmation,
-                        onDismiss = viewModel::dismissForm,
+                        onAmountChanged = homeViewModel::onAmountInputChanged,
+                        onTypeSelected = homeViewModel::onTypeSelected,
+                        onCategorySelected = homeViewModel::onCategorySelected,
+                        onMerchantChanged = homeViewModel::onMerchantChanged,
+                        onDateSelected = homeViewModel::onDateSelected,
+                        onSaveClick = homeViewModel::saveTransaction,
+                        onDeleteClick = homeViewModel::requestDeleteConfirmation,
+                        onConfirmDelete = homeViewModel::confirmDeleteTransaction,
+                        onDismissDelete = homeViewModel::dismissDeleteConfirmation,
+                        onDismiss = homeViewModel::dismissForm,
                     )
                 } else {
-                    HomeScreen(
-                        uiState = uiState,
-                        onPreviousMonth = viewModel::selectPreviousMonth,
-                        onNextMonth = viewModel::selectNextMonth,
-                        onAddClick = viewModel::openAddForm,
-                        onTransactionClick = viewModel::openEditForm,
-                        onRetry = viewModel::retry,
-                    )
+                    when (currentScreen) {
+                        AppScreen.HOME -> HomeScreen(
+                            uiState = homeUiState,
+                            onPreviousMonth = homeViewModel::selectPreviousMonth,
+                            onNextMonth = homeViewModel::selectNextMonth,
+                            onAddClick = homeViewModel::openAddForm,
+                            onTransactionClick = homeViewModel::openEditForm,
+                            onRetry = homeViewModel::retry,
+                            onSettingsClick = {
+                                settingsViewModel.refreshStatus()
+                                currentScreen = AppScreen.SETTINGS
+                            },
+                        )
+
+                        AppScreen.SETTINGS -> SettingsScreen(
+                            uiState = settingsUiState,
+                            onSearchQueryChanged = settingsViewModel::onSearchQueryChanged,
+                            onToggleSource = settingsViewModel::onToggleSource,
+                            onRetryLoadApps = settingsViewModel::retryLoadApps,
+                            onRequestRebind = settingsViewModel::requestRebind,
+                            onOpenPermissionInfo = {
+                                currentScreen = AppScreen.NOTIFICATION_PERMISSION_INFO
+                            },
+                            onBack = { currentScreen = AppScreen.HOME },
+                        )
+
+                        AppScreen.NOTIFICATION_PERMISSION_INFO -> NotificationPermissionInfoScreen(
+                            onOpenNotificationSettings = ::openNotificationListenerSettings,
+                            onOpenAppInfo = ::openAppDetailsSettings,
+                            onBack = {
+                                settingsViewModel.refreshStatus()
+                                currentScreen = AppScreen.SETTINGS
+                            },
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::settingsViewModel.isInitialized) {
+            settingsViewModel.refreshStatus()
+        }
+    }
+
+    private fun openNotificationListenerSettings() {
+        runCatching {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }.onFailure {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun openAppDetailsSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+        }
+        runCatching {
+            startActivity(intent)
+        }.onFailure {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
         }
     }
 }
