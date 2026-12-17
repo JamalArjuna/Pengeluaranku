@@ -49,6 +49,7 @@ data class TransactionFormState(
 data class HomeUiState(
     val selectedMonth: YearMonth = YearMonth.now(),
     val monthLabel: String = "",
+    val pendingCount: Int = 0,
     val content: HomeContentState = HomeContentState.Loading,
     val form: TransactionFormState? = null,
 )

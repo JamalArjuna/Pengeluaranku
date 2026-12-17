@@ -40,15 +40,23 @@ class ProcessNotificationUseCase(
             rawText = rawText,
         )
 
-        val status = if (parsed.requiresReview) {
-            TransactionStatus.PENDING
-        } else {
-            TransactionStatus.CONFIRMED
-        }
-
-        val saved = mutex.withLock {
+        val insertedStatus = mutex.withLock {
             if (transactionRepository.isRecentRepost(fingerprint, notification.occurredAtMillis)) {
-                return@withLock false
+                return@withLock null
+            }
+
+            val duplicateOfId = transactionRepository.findPotentialDuplicateId(
+                amount = parsed.amount,
+                type = parsed.type,
+                excludeSourcePackage = notification.packageName,
+                occurredAtMillis = notification.occurredAtMillis,
+            )
+
+            // PRD section 7: dedicated + complete + not possible duplicate -> CONFIRMED; otherwise PENDING.
+            val status = if (parsed.requiresReview || duplicateOfId != null) {
+                TransactionStatus.PENDING
+            } else {
+                TransactionStatus.CONFIRMED
             }
 
             transactionRepository.insert(
@@ -63,20 +71,17 @@ class ProcessNotificationUseCase(
                     sourcePackage = notification.packageName,
                     fingerprint = fingerprint,
                     rawText = if (status == TransactionStatus.PENDING) rawText else null,
-                    duplicateOfId = null,
+                    duplicateOfId = duplicateOfId,
                 ),
             )
-            true
+            status
         }
 
-        if (!saved) {
-            return NotificationProcessResult.IGNORED_REPOST
-        }
-
-        return if (status == TransactionStatus.PENDING) {
-            NotificationProcessResult.SAVED_PENDING
-        } else {
-            NotificationProcessResult.SAVED_CONFIRMED
+        return when (insertedStatus) {
+            null -> NotificationProcessResult.IGNORED_REPOST
+            TransactionStatus.PENDING -> NotificationProcessResult.SAVED_PENDING
+            TransactionStatus.CONFIRMED -> NotificationProcessResult.SAVED_CONFIRMED
+            TransactionStatus.DISCARDED -> NotificationProcessResult.IGNORED_NOT_TRANSACTION
         }
     }
 

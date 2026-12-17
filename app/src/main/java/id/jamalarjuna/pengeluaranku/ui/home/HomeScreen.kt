@@ -56,6 +56,7 @@ fun HomeScreen(
     onTransactionClick: (Transaction) -> Unit,
     onRetry: () -> Unit,
     onSettingsClick: () -> Unit = {},
+    onPendingClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -110,6 +111,8 @@ fun HomeScreen(
                     summary = content.summary,
                     categoryExpenses = content.categoryExpenses,
                     groups = content.groups,
+                    pendingCount = uiState.pendingCount,
+                    onPendingClick = onPendingClick,
                     onAddClick = onAddClick,
                     onTransactionClick = onTransactionClick,
                 )
@@ -235,6 +238,8 @@ private fun ReadyContent(
     summary: MonthlySummary,
     categoryExpenses: List<CategoryExpenseItem>,
     groups: List<DayTransactionGroup>,
+    pendingCount: Int,
+    onPendingClick: () -> Unit,
     onAddClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
 ) {
@@ -251,6 +256,16 @@ private fun ReadyContent(
                 isLargeFont = isLargeFont,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+
+        if (pendingCount > 0) {
+            item(key = "pending_banner") {
+                PendingQueueBannerRow(
+                    pendingCount = pendingCount,
+                    onClick = onPendingClick,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
 
         if (groups.isEmpty()) {
@@ -402,6 +417,48 @@ private fun LedgerKeyValueRow(
                 textAlign = TextAlign.End,
             )
         }
+    }
+}
+
+@Composable
+private fun PendingQueueBannerRow(
+    pendingCount: Int,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Buka antrean perlu dicek",
+                onClick = onClick,
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "$pendingCount perlu dicek",
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontFeatureSettings = "tnum",
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Ketuk untuk simpan, ubah, atau buang",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.tertiary,
+        )
     }
 }
 

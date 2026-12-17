@@ -40,6 +40,9 @@ class FormattersTest {
     fun formatYearMonthAndLocalDate_usesIndonesianNames() {
         assertEquals("Desember 2026", formatYearMonth(YearMonth.of(2026, 12)))
         assertEquals("13 Des 2026", formatLocalDate(LocalDate.of(2026, 12, 13)))
+        val zone = ZoneId.of("Asia/Jakarta")
+        val millis = LocalDate.of(2026, 12, 15).atTime(9, 5).atZone(zone).toInstant().toEpochMilli()
+        assertEquals("15 Des 2026, 09:05", formatEpochMillisDateTime(millis, zone))
     }
 
     @Test

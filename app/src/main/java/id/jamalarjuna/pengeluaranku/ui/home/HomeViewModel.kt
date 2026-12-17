@@ -64,6 +64,7 @@ class HomeViewModel private constructor(
 
     init {
         observeMonth(initialMonth)
+        observePendingCount()
     }
 
     fun selectPreviousMonth() {
@@ -186,6 +187,7 @@ class HomeViewModel private constructor(
                         merchant = normalizedMerchant,
                         category = currentForm.category,
                         occurredAt = occurredAt,
+                        rawText = null,
                     )
                 } else {
                     Transaction(
@@ -249,6 +251,18 @@ class HomeViewModel private constructor(
                     )
                 }
             }
+        }
+    }
+
+    private fun observePendingCount() {
+        workScope.launch {
+            repository.observePending()
+                .catch { }
+                .collect { pending ->
+                    _uiState.update { state ->
+                        state.copy(pendingCount = pending.size)
+                    }
+                }
         }
     }
 

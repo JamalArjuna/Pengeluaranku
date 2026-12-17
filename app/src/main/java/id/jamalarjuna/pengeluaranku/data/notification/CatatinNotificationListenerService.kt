@@ -82,6 +82,7 @@ class CatatinNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        listenerMonitor.onServiceDisconnected()
         serviceScope.cancel()
         super.onDestroy()
     }

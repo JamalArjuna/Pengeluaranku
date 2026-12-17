@@ -17,6 +17,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import id.jamalarjuna.pengeluaranku.ui.home.HomeScreen
 import id.jamalarjuna.pengeluaranku.ui.home.HomeViewModel
 import id.jamalarjuna.pengeluaranku.ui.home.TransactionFormScreen
+import id.jamalarjuna.pengeluaranku.ui.pending.PendingQueueScreen
+import id.jamalarjuna.pengeluaranku.ui.pending.PendingViewModel
 import id.jamalarjuna.pengeluaranku.ui.settings.NotificationPermissionInfoScreen
 import id.jamalarjuna.pengeluaranku.ui.settings.SettingsScreen
 import id.jamalarjuna.pengeluaranku.ui.settings.SettingsViewModel
@@ -24,6 +26,7 @@ import id.jamalarjuna.pengeluaranku.ui.theme.PengeluarankuTheme
 
 private enum class AppScreen {
     HOME,
+    PENDING_QUEUE,
     SETTINGS,
     NOTIFICATION_PERMISSION_INFO,
 }
@@ -36,11 +39,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val homeViewModel = ViewModelProvider(this)[HomeViewModel::class.java]
+        val pendingViewModel = ViewModelProvider(this)[PendingViewModel::class.java]
         settingsViewModel = ViewModelProvider(this)[SettingsViewModel::class.java]
 
         setContent {
             PengeluarankuTheme {
                 val homeUiState by homeViewModel.uiState.collectAsState()
+                val pendingUiState by pendingViewModel.uiState.collectAsState()
                 val settingsUiState by settingsViewModel.uiState.collectAsState()
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
 
@@ -72,6 +77,18 @@ class MainActivity : ComponentActivity() {
                                 settingsViewModel.refreshStatus()
                                 currentScreen = AppScreen.SETTINGS
                             },
+                            onPendingClick = {
+                                currentScreen = AppScreen.PENDING_QUEUE
+                            },
+                        )
+
+                        AppScreen.PENDING_QUEUE -> PendingQueueScreen(
+                            uiState = pendingUiState,
+                            onConfirm = pendingViewModel::confirm,
+                            onEdit = homeViewModel::openEditForm,
+                            onDiscard = pendingViewModel::discard,
+                            onRetry = pendingViewModel::retry,
+                            onBack = { currentScreen = AppScreen.HOME },
                         )
 
                         AppScreen.SETTINGS -> SettingsScreen(

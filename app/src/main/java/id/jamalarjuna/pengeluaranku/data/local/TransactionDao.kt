@@ -84,4 +84,26 @@ interface TransactionDao {
         fromMillis: Long,
         toMillis: Long,
     ): Boolean
+
+    @Query(
+        """
+        SELECT id FROM transactions
+        WHERE status IN ('CONFIRMED', 'PENDING')
+          AND amount = :amount
+          AND type = :type
+          AND occurredAt >= :fromMillis
+          AND occurredAt <= :toMillis
+          AND (:excludeSourcePackage IS NULL OR sourcePackage IS NULL OR sourcePackage != :excludeSourcePackage)
+        ORDER BY ABS(occurredAt - :occurredAtMillis) ASC, id DESC
+        LIMIT 1
+        """,
+    )
+    suspend fun findPotentialDuplicateId(
+        amount: Long,
+        type: String,
+        excludeSourcePackage: String?,
+        occurredAtMillis: Long,
+        fromMillis: Long,
+        toMillis: Long,
+    ): Long?
 }

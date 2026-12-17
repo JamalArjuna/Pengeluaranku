@@ -331,4 +331,85 @@ class TransactionRepositoryImplTest {
         repository.delete(id)
         assertTrue(repository.isRecentRepost("fp-repost-1", baseTime + 60_000L))
     }
+
+    @Test
+    fun findPotentialDuplicateId_matchesCrossSourceWithinTenMinutes_andIgnoresOutsideOrSameSourceOrDiscarded() = runBlocking {
+        val baseTime = 20_000_000L
+        val nineMinutes = 9L * 60L * 1000L
+        val elevenMinutes = 11L * 60L * 1000L
+
+        val firstId = repository.insert(
+            Transaction(
+                amount = 25_000L,
+                type = TransactionType.EXPENSE,
+                status = TransactionStatus.CONFIRMED,
+                source = TransactionSource.NOTIFICATION,
+                occurredAt = baseTime,
+                sourcePackage = "sintetis.sumber1",
+            ),
+        )
+
+        // Different source, same amount & type, 9 minutes apart -> matched
+        assertEquals(
+            firstId,
+            repository.findPotentialDuplicateId(
+                amount = 25_000L,
+                type = TransactionType.EXPENSE,
+                excludeSourcePackage = "sintetis.sumber2",
+                occurredAtMillis = baseTime + nineMinutes,
+            ),
+        )
+
+        // Different source, 11 minutes apart -> not matched
+        assertNull(
+            repository.findPotentialDuplicateId(
+                amount = 25_000L,
+                type = TransactionType.EXPENSE,
+                excludeSourcePackage = "sintetis.sumber2",
+                occurredAtMillis = baseTime + elevenMinutes,
+            ),
+        )
+
+        // Same source, 5 minutes apart -> not matched
+        assertNull(
+            repository.findPotentialDuplicateId(
+                amount = 25_000L,
+                type = TransactionType.EXPENSE,
+                excludeSourcePackage = "sintetis.sumber1",
+                occurredAtMillis = baseTime + 5L * 60L * 1000L,
+            ),
+        )
+
+        // Manual transaction (sourcePackage == null) + notification 5 minutes apart -> matched
+        val manualId = repository.insert(
+            Transaction(
+                amount = 40_000L,
+                type = TransactionType.EXPENSE,
+                status = TransactionStatus.CONFIRMED,
+                source = TransactionSource.MANUAL,
+                occurredAt = baseTime,
+                sourcePackage = null,
+            ),
+        )
+        assertEquals(
+            manualId,
+            repository.findPotentialDuplicateId(
+                amount = 40_000L,
+                type = TransactionType.EXPENSE,
+                excludeSourcePackage = "sintetis.sumber2",
+                occurredAtMillis = baseTime + 5L * 60L * 1000L,
+            ),
+        )
+
+        // DISCARDED transaction must not be treated as a duplicate
+        repository.delete(firstId)
+        assertNull(
+            repository.findPotentialDuplicateId(
+                amount = 25_000L,
+                type = TransactionType.EXPENSE,
+                excludeSourcePackage = "sintetis.sumber2",
+                occurredAtMillis = baseTime + nineMinutes,
+            ),
+        )
+    }
 }

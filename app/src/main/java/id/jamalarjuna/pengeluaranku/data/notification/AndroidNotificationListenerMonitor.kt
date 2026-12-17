@@ -14,11 +14,27 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AndroidNotificationListenerMonitor @Inject constructor(
-    @ApplicationContext private val context: Context,
+class AndroidNotificationListenerMonitor internal constructor(
+    private val permissionChecker: () -> Boolean,
+    private val rebindRequester: () -> Unit,
 ) : NotificationListenerMonitor {
 
-    private val isPermissionGranted = MutableStateFlow(checkPermissionGranted())
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(
+        permissionChecker = {
+            NotificationManagerCompat.getEnabledListenerPackages(context)
+                .contains(context.packageName)
+        },
+        rebindRequester = {
+            runCatching {
+                NotificationListenerService.requestRebind(
+                    ComponentName(context, CatatinNotificationListenerService::class.java),
+                )
+            }
+        },
+    )
+
+    private val isPermissionGranted = MutableStateFlow(permissionChecker())
     private val isServiceConnected = MutableStateFlow(false)
 
     override fun observeStatus(): Flow<ListenerConnectionStatus> =
@@ -31,37 +47,23 @@ class AndroidNotificationListenerMonitor @Inject constructor(
         }
 
     override fun refreshStatus() {
-        val granted = checkPermissionGranted()
-        isPermissionGranted.value = granted
-        if (!granted) {
-            isServiceConnected.value = false
-        }
+        isPermissionGranted.value = permissionChecker()
     }
 
     override fun requestRebind() {
-        val granted = checkPermissionGranted()
+        val granted = permissionChecker()
         isPermissionGranted.value = granted
-        if (!granted) {
-            isServiceConnected.value = false
-            return
-        }
-        runCatching {
-            NotificationListenerService.requestRebind(
-                ComponentName(context, CatatinNotificationListenerService::class.java),
-            )
-        }
+        if (!granted) return
+        rebindRequester()
     }
 
     internal fun onServiceConnected() {
-        isPermissionGranted.value = checkPermissionGranted()
+        isPermissionGranted.value = permissionChecker()
         isServiceConnected.value = true
     }
 
     internal fun onServiceDisconnected() {
-        isPermissionGranted.value = checkPermissionGranted()
+        isPermissionGranted.value = permissionChecker()
         isServiceConnected.value = false
     }
-
-    private fun checkPermissionGranted(): Boolean =
-        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 }

@@ -92,3 +92,10 @@ fun epochMillisToLocalDate(epochMillis: Long, zoneId: ZoneId): LocalDate =
 
 fun localDateToEpochMillis(date: LocalDate, zoneId: ZoneId): Long =
     date.atTime(12, 0).atZone(zoneId).toInstant().toEpochMilli()
+
+fun formatEpochMillisDateTime(epochMillis: Long, zoneId: ZoneId): String {
+    val zdt = Instant.ofEpochMilli(epochMillis).atZone(zoneId)
+    val date = formatLocalDate(zdt.toLocalDate())
+    val time = "%02d:%02d".format(zdt.hour, zdt.minute)
+    return "$date, $time"
+}

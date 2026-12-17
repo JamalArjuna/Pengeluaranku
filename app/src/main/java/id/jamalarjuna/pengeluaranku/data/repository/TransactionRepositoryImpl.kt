@@ -84,4 +84,22 @@ class TransactionRepositoryImpl @Inject constructor(
             toMillis = occurredAtMillis + windowMillis,
         )
     }
+
+    override suspend fun findPotentialDuplicateId(
+        amount: Long,
+        type: TransactionType,
+        excludeSourcePackage: String?,
+        occurredAtMillis: Long,
+        windowMillis: Long,
+    ): Long? {
+        if (amount <= 0L || windowMillis < 0L) return null
+        return dao.findPotentialDuplicateId(
+            amount = amount,
+            type = type.name,
+            excludeSourcePackage = excludeSourcePackage,
+            occurredAtMillis = occurredAtMillis,
+            fromMillis = occurredAtMillis - windowMillis,
+            toMillis = occurredAtMillis + windowMillis,
+        )
+    }
 }

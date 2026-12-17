@@ -229,6 +229,136 @@ class ProcessNotificationUseCaseTest {
         assertNull(confirmed.single().rawText)
     }
 
+    @Test
+    fun crossSourceDuplicate_nineMinutesApartIsFlaggedAndForcedPending_elevenMinutesIsNot() = runBlocking {
+        // SINTETIS multi-source fixture verifying 10-minute cross-source duplicate window.
+        val source1 = "sintetis.sumber1"
+        val source2 = "sintetis.sumber2"
+        sourceRepository.setPackageEnabled(source1, true)
+        sourceRepository.setPackageEnabled(source2, true)
+
+        val dedicatedParser = object : NotificationSourceParser {
+            override val supportedPackages = setOf(source1, source2)
+            override fun parse(packageName: String, title: String, body: String): ParsedNotification? {
+                val amount = RupiahAmountParser.parseAmount(body) ?: return null
+                return ParsedNotification(
+                    amount = amount,
+                    type = TransactionType.EXPENSE,
+                    merchant = "Merchant Contoh",
+                    isFromDedicatedParser = true,
+                    isUncertain = false,
+                )
+            }
+        }
+        val useCase = ProcessNotificationUseCase(
+            sourceRepository = sourceRepository,
+            transactionRepository = transactionRepository,
+            notificationParser = NotificationParser(sourceParsers = listOf(dedicatedParser)),
+        )
+
+        val t0 = 1_797_310_800_000L
+        val nineMinutes = 9L * 60L * 1000L
+        val elevenMinutes = 11L * 60L * 1000L
+
+        assertEquals(
+            NotificationProcessResult.SAVED_CONFIRMED,
+            useCase(
+                IncomingNotification(
+                    packageName = source1,
+                    notificationKey = "k-src1",
+                    title = "Bayar",
+                    body = "Rp25.000",
+                    occurredAtMillis = t0,
+                ),
+            ),
+        )
+        val firstConfirmed = transactionRepository.observeConfirmedInRange(0L, Long.MAX_VALUE).first().single()
+        assertNull(firstConfirmed.duplicateOfId)
+
+        // 9 minutes later from another source -> flagged duplicate and forced into PENDING
+        assertEquals(
+            NotificationProcessResult.SAVED_PENDING,
+            useCase(
+                IncomingNotification(
+                    packageName = source2,
+                    notificationKey = "k-src2-9m",
+                    title = "Bayar",
+                    body = "Rp25.000",
+                    occurredAtMillis = t0 + nineMinutes,
+                ),
+            ),
+        )
+        val pendingAfter9m = transactionRepository.observePending().first()
+        assertEquals(1, pendingAfter9m.size)
+        assertEquals(firstConfirmed.id, pendingAfter9m.single().duplicateOfId)
+
+        // 11 minutes after first (and > 10 minutes after first, though within 2 min of 9m? Wait: 11m - 9m = 2m so use different amount or check against a clean anchor)
+        val tBase2 = t0 + 60L * 60L * 1000L
+        assertEquals(
+            NotificationProcessResult.SAVED_CONFIRMED,
+            useCase(
+                IncomingNotification(
+                    packageName = source1,
+                    notificationKey = "k-src1-b",
+                    title = "Bayar",
+                    body = "Rp35.000",
+                    occurredAtMillis = tBase2,
+                ),
+            ),
+        )
+        assertEquals(
+            NotificationProcessResult.SAVED_CONFIRMED,
+            useCase(
+                IncomingNotification(
+                    packageName = source2,
+                    notificationKey = "k-src2-11m",
+                    title = "Bayar",
+                    body = "Rp35.000",
+                    occurredAtMillis = tBase2 + elevenMinutes,
+                ),
+            ),
+        )
+        val confirmed35k = transactionRepository.observeConfirmedInRange(tBase2, tBase2 + elevenMinutes + 1L).first()
+        assertEquals(2, confirmed35k.size)
+        assertNull(confirmed35k[0].duplicateOfId)
+        assertNull(confirmed35k[1].duplicateOfId)
+    }
+
+    @Test
+    fun discardedNotification_clearsRawTextAndDoesNotReappearOnRepostWithinTwoMinutes() = runBlocking {
+        val useCase = ProcessNotificationUseCase(
+            sourceRepository = sourceRepository,
+            transactionRepository = transactionRepository,
+            notificationParser = NotificationParser(),
+        )
+        val t0 = 1_797_310_800_000L
+        val notif = IncomingNotification(
+            packageName = NotificationSourceRepository.DEBUG_SHELL_PACKAGE,
+            notificationKey = "0|com.android.shell|0|uji_discard|2000",
+            title = "Uji",
+            body = "Pembayaran Rp25.000 berhasil",
+            occurredAtMillis = t0,
+        )
+
+        assertEquals(NotificationProcessResult.SAVED_PENDING, useCase(notif))
+        val pendingItem = transactionRepository.observePending().first().single()
+
+        // Discard via repository.delete -> marks DISCARDED and clears rawText
+        transactionRepository.delete(pendingItem.id)
+        assertEquals(0, transactionRepository.observePending().first().size)
+        val discarded = transactionRepository.getById(pendingItem.id)
+        assertNotNull(discarded)
+        assertEquals(TransactionStatus.DISCARDED, discarded!!.status)
+        assertNull(discarded.rawText)
+
+        // Repost within 2 minutes -> ignored, does not reappear in pending
+        assertEquals(
+            NotificationProcessResult.IGNORED_REPOST,
+            useCase(notif.copy(occurredAtMillis = t0 + 60_000L)),
+        )
+        assertEquals(0, transactionRepository.observePending().first().size)
+    }
+
     private class FakeNotificationSourceRepository(
         initialEnabled: Set<String>,
     ) : NotificationSourceRepository {
