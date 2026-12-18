@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.jamalarjuna.pengeluaranku.domain.model.MonthlySummary
 import id.jamalarjuna.pengeluaranku.domain.model.Transaction
+import id.jamalarjuna.pengeluaranku.domain.model.TransactionCategories
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionSource
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionStatus
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionType
+import id.jamalarjuna.pengeluaranku.domain.repository.ReceiptOcrReader
 import id.jamalarjuna.pengeluaranku.domain.repository.TransactionRepository
 import id.jamalarjuna.pengeluaranku.ui.format.epochMillisToLocalDate
 import id.jamalarjuna.pengeluaranku.ui.format.formatLocalDate
@@ -32,6 +34,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel private constructor(
     private val repository: TransactionRepository,
+    private val receiptOcrReader: ReceiptOcrReader?,
     private val zoneId: ZoneId,
     private val todayProvider: () -> LocalDate,
     initialMonth: YearMonth,
@@ -39,8 +42,12 @@ class HomeViewModel private constructor(
 ) : ViewModel() {
 
     @Inject
-    constructor(repository: TransactionRepository) : this(
+    constructor(
+        repository: TransactionRepository,
+        receiptOcrReader: ReceiptOcrReader,
+    ) : this(
         repository = repository,
+        receiptOcrReader = receiptOcrReader,
         zoneId = ZoneId.systemDefault(),
         todayProvider = { LocalDate.now() },
         initialMonth = YearMonth.now(),
@@ -101,6 +108,7 @@ class HomeViewModel private constructor(
             it.copy(
                 form = TransactionFormState(
                     editingId = transaction.id,
+                    source = transaction.source,
                     amountInput = transaction.amount?.toString().orEmpty(),
                     type = transaction.type,
                     category = transaction.category,
@@ -109,6 +117,55 @@ class HomeViewModel private constructor(
                 ),
             )
         }
+    }
+
+    fun onReceiptImageSelected(imageUri: String) {
+        if (_uiState.value.isScanningReceipt) return
+        val reader = receiptOcrReader ?: return
+        editingTransaction = null
+        _uiState.update {
+            it.copy(
+                isScanningReceipt = true,
+                ocrError = null,
+            )
+        }
+        workScope.launch {
+            runCatching {
+                reader.readReceipt(imageUri)
+            }.onSuccess { parsed ->
+                val notice = if (parsed.totalAmount == null) {
+                    "Total tidak terbaca. Isi nominalnya di bawah."
+                } else {
+                    null
+                }
+                _uiState.update {
+                    it.copy(
+                        isScanningReceipt = false,
+                        ocrError = null,
+                        form = TransactionFormState(
+                            source = TransactionSource.OCR,
+                            amountInput = parsed.totalAmount?.toString().orEmpty(),
+                            type = TransactionType.EXPENSE,
+                            category = TransactionCategories.DEFAULT,
+                            merchant = parsed.merchant.orEmpty(),
+                            date = parsed.date,
+                            infoNotice = notice,
+                        ),
+                    )
+                }
+            }.onFailure {
+                _uiState.update {
+                    it.copy(
+                        isScanningReceipt = false,
+                        ocrError = "Foto struk gagal dibaca. Coba pilih foto lain atau tambah manual.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun dismissOcrError() {
+        _uiState.update { it.copy(ocrError = null) }
     }
 
     fun dismissForm() {
@@ -141,7 +198,7 @@ class HomeViewModel private constructor(
     }
 
     fun onDateSelected(date: LocalDate) {
-        updateForm { it.copy(date = date, submitError = null) }
+        updateForm { it.copy(date = date, dateError = null, submitError = null) }
     }
 
     fun requestDeleteConfirmation() {
@@ -157,10 +214,12 @@ class HomeViewModel private constructor(
         if (currentForm.isSaving) return
 
         val parsedAmount = parsePositiveRupiahInput(currentForm.amountInput)
-        if (parsedAmount == null) {
+        val selectedDate = currentForm.date
+        if (parsedAmount == null || selectedDate == null) {
             updateForm {
                 it.copy(
-                    amountError = "Isi nominal lebih dari 0.",
+                    amountError = if (parsedAmount == null) "Isi nominal lebih dari 0." else null,
+                    dateError = if (selectedDate == null) "Pilih tanggal transaksi." else null,
                 )
             }
             return
@@ -169,14 +228,14 @@ class HomeViewModel private constructor(
         val normalizedMerchant = currentForm.merchant.trim().ifEmpty { null }
         val existing = editingTransaction
         val occurredAt = if (existing != null &&
-            epochMillisToLocalDate(existing.occurredAt, zoneId) == currentForm.date
+            epochMillisToLocalDate(existing.occurredAt, zoneId) == selectedDate
         ) {
             existing.occurredAt
         } else {
-            localDateToEpochMillis(currentForm.date, zoneId)
+            localDateToEpochMillis(selectedDate, zoneId)
         }
 
-        updateForm { it.copy(isSaving = true, amountError = null, submitError = null) }
+        updateForm { it.copy(isSaving = true, amountError = null, dateError = null, submitError = null) }
         workScope.launch {
             runCatching {
                 val transaction = if (existing != null) {
@@ -194,7 +253,7 @@ class HomeViewModel private constructor(
                         amount = parsedAmount,
                         type = currentForm.type,
                         status = TransactionStatus.CONFIRMED,
-                        source = TransactionSource.MANUAL,
+                        source = currentForm.source,
                         merchant = normalizedMerchant,
                         category = currentForm.category,
                         occurredAt = occurredAt,
@@ -208,7 +267,7 @@ class HomeViewModel private constructor(
                 }
             }.onSuccess {
                 editingTransaction = null
-                val targetMonth = YearMonth.from(currentForm.date)
+                val targetMonth = YearMonth.from(selectedDate)
                 val monthChanged = targetMonth != _uiState.value.selectedMonth
                 _uiState.update {
                     it.copy(
@@ -356,8 +415,10 @@ class HomeViewModel private constructor(
             todayProvider: () -> LocalDate,
             initialMonth: YearMonth,
             scope: CoroutineScope,
+            receiptOcrReader: ReceiptOcrReader? = null,
         ): HomeViewModel = HomeViewModel(
             repository = repository,
+            receiptOcrReader = receiptOcrReader,
             zoneId = zoneId,
             todayProvider = todayProvider,
             initialMonth = initialMonth,

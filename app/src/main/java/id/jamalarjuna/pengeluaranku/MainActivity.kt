@@ -5,8 +5,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +51,13 @@ class MainActivity : ComponentActivity() {
                 val pendingUiState by pendingViewModel.uiState.collectAsState()
                 val settingsUiState by settingsViewModel.uiState.collectAsState()
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
+                val receiptPickerLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.PickVisualMedia(),
+                ) { uri ->
+                    if (uri != null) {
+                        homeViewModel.onReceiptImageSelected(uri.toString())
+                    }
+                }
 
                 val form = homeUiState.form
                 if (form != null) {
@@ -80,6 +90,12 @@ class MainActivity : ComponentActivity() {
                             onPendingClick = {
                                 currentScreen = AppScreen.PENDING_QUEUE
                             },
+                            onPickReceiptClick = {
+                                receiptPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            },
+                            onDismissOcrError = homeViewModel::dismissOcrError,
                         )
 
                         AppScreen.PENDING_QUEUE -> PendingQueueScreen(

@@ -64,6 +64,7 @@ dependencies {
     ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.room3.runtime)
     ksp(libs.androidx.room3.compiler)
+    implementation(libs.mlkit.text.recognition)
 
     testImplementation(libs.junit)
     testImplementation(libs.androidx.sqlite.bundled.jvm)

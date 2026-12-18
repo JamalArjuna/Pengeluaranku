@@ -5,8 +5,11 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import id.jamalarjuna.pengeluaranku.data.local.CatatinDatabase
 import id.jamalarjuna.pengeluaranku.data.repository.TransactionRepositoryImpl
 import id.jamalarjuna.pengeluaranku.domain.model.MonthlySummary
+import id.jamalarjuna.pengeluaranku.domain.model.ParsedReceipt
 import id.jamalarjuna.pengeluaranku.domain.model.Transaction
+import id.jamalarjuna.pengeluaranku.domain.model.TransactionSource
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionType
+import id.jamalarjuna.pengeluaranku.domain.repository.ReceiptOcrReader
 import id.jamalarjuna.pengeluaranku.domain.repository.TransactionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -300,6 +303,92 @@ class HomeViewModelTest {
         } finally {
             tempDir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun receiptOcr_completeResultPrefillsFormAndSavesWithOcrSource() = runBlocking {
+        val fakeOcr = object : ReceiptOcrReader {
+            override suspend fun readReceipt(imageUri: String): ParsedReceipt = ParsedReceipt(
+                totalAmount = 64_500L,
+                date = LocalDate.of(2026, 12, 14),
+                merchant = "WARUNG CONTOH",
+            )
+        }
+        val viewModel = HomeViewModel.forTest(repository, zone, { today }, month, scope, fakeOcr)
+        awaitReady(viewModel)
+
+        viewModel.onReceiptImageSelected("content://sintetis/receipt/1")
+
+        val form = withTimeout(2_000L) {
+            viewModel.uiState.first { it.form != null }.form!!
+        }
+        assertEquals(TransactionSource.OCR, form.source)
+        assertEquals("64500", form.amountInput)
+        assertEquals("WARUNG CONTOH", form.merchant)
+        assertEquals(LocalDate.of(2026, 12, 14), form.date)
+        assertNull(form.infoNotice)
+
+        viewModel.saveTransaction()
+        val ready = awaitReady(viewModel) { it.summary.totalExpense == 64_500L }
+        val saved = ready.groups.single().items.single()
+        assertEquals(TransactionSource.OCR, saved.source)
+        assertEquals("WARUNG CONTOH", saved.merchant)
+    }
+
+    @Test
+    fun receiptOcr_unreadableFieldsStayEmptyAndRequireExplicitInput() = runBlocking {
+        val fakeOcr = object : ReceiptOcrReader {
+            override suspend fun readReceipt(imageUri: String): ParsedReceipt = ParsedReceipt(
+                totalAmount = null,
+                date = null,
+                merchant = null,
+            )
+        }
+        val viewModel = HomeViewModel.forTest(repository, zone, { today }, month, scope, fakeOcr)
+        awaitReady(viewModel)
+
+        viewModel.onReceiptImageSelected("content://sintetis/receipt/2")
+
+        val form = withTimeout(2_000L) {
+            viewModel.uiState.first { it.form != null }.form!!
+        }
+        assertEquals("", form.amountInput)
+        assertEquals("", form.merchant)
+        assertNull(form.date)
+        assertEquals("Total tidak terbaca. Isi nominalnya di bawah.", form.infoNotice)
+
+        viewModel.saveTransaction()
+        val validatedForm = viewModel.uiState.value.form!!
+        assertEquals("Isi nominal lebih dari 0.", validatedForm.amountError)
+        assertEquals("Pilih tanggal transaksi.", validatedForm.dateError)
+
+        viewModel.onAmountInputChanged("20000")
+        viewModel.onDateSelected(LocalDate.of(2026, 12, 10))
+        viewModel.saveTransaction()
+        val ready = awaitReady(viewModel) { it.summary.totalExpense == 20_000L }
+        assertEquals(TransactionSource.OCR, ready.groups.single().items.single().source)
+    }
+
+    @Test
+    fun receiptOcr_failureExposesOcrErrorAndDismissClearsIt() = runBlocking {
+        val failingOcr = object : ReceiptOcrReader {
+            override suspend fun readReceipt(imageUri: String): ParsedReceipt {
+                throw IllegalStateException("Cannot decode image")
+            }
+        }
+        val viewModel = HomeViewModel.forTest(repository, zone, { today }, month, scope, failingOcr)
+        awaitReady(viewModel)
+
+        viewModel.onReceiptImageSelected("content://sintetis/receipt/bad")
+
+        val errorState = withTimeout(2_000L) {
+            viewModel.uiState.first { !it.isScanningReceipt && it.ocrError != null }
+        }
+        assertNull(errorState.form)
+        assertNotNull(errorState.ocrError)
+
+        viewModel.dismissOcrError()
+        assertNull(viewModel.uiState.value.ocrError)
     }
 
     private fun createViewModel(): HomeViewModel =

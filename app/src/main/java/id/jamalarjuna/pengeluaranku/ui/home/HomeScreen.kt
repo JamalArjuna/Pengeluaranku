@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,8 @@ fun HomeScreen(
     onRetry: () -> Unit,
     onSettingsClick: () -> Unit = {},
     onPendingClick: () -> Unit = {},
+    onPickReceiptClick: () -> Unit = {},
+    onDismissOcrError: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -112,7 +116,11 @@ fun HomeScreen(
                     categoryExpenses = content.categoryExpenses,
                     groups = content.groups,
                     pendingCount = uiState.pendingCount,
+                    isScanningReceipt = uiState.isScanningReceipt,
+                    ocrError = uiState.ocrError,
                     onPendingClick = onPendingClick,
+                    onPickReceiptClick = onPickReceiptClick,
+                    onDismissOcrError = onDismissOcrError,
                     onAddClick = onAddClick,
                     onTransactionClick = onTransactionClick,
                 )
@@ -239,7 +247,11 @@ private fun ReadyContent(
     categoryExpenses: List<CategoryExpenseItem>,
     groups: List<DayTransactionGroup>,
     pendingCount: Int,
+    isScanningReceipt: Boolean,
+    ocrError: String?,
     onPendingClick: () -> Unit,
+    onPickReceiptClick: () -> Unit,
+    onDismissOcrError: () -> Unit,
     onAddClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
 ) {
@@ -254,6 +266,10 @@ private fun ReadyContent(
                 summary = summary,
                 categoryExpenses = categoryExpenses,
                 isLargeFont = isLargeFont,
+                isScanningReceipt = isScanningReceipt,
+                ocrError = ocrError,
+                onPickReceiptClick = onPickReceiptClick,
+                onDismissOcrError = onDismissOcrError,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
@@ -301,6 +317,10 @@ private fun SummarySection(
     summary: MonthlySummary,
     categoryExpenses: List<CategoryExpenseItem>,
     isLargeFont: Boolean,
+    isScanningReceipt: Boolean,
+    ocrError: String?,
+    onPickReceiptClick: () -> Unit,
+    onDismissOcrError: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -366,6 +386,59 @@ private fun SummarySection(
                     isLargeFont = isLargeFont,
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = onPickReceiptClick,
+            enabled = !isScanningReceipt,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_receipt),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Pilih foto struk")
+        }
+
+        if (isScanningReceipt) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "Membaca struk...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        if (ocrError != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = ocrError,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            TextButton(
+                onClick = onDismissOcrError,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(text = "Tutup")
             }
         }
     }
@@ -573,7 +646,7 @@ private fun EmptyState(onAddClick: () -> Unit) {
         horizontalAlignment = Alignment.Start,
     ) {
         Text(
-            text = "Belum ada transaksi bulan ini. Tambah manual untuk mulai mencatat.",
+            text = "Belum ada transaksi bulan ini. Tambah manual atau pilih foto struk.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import id.jamalarjuna.pengeluaranku.R
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionCategories
+import id.jamalarjuna.pengeluaranku.domain.model.TransactionSource
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionType
 import id.jamalarjuna.pengeluaranku.ui.format.formatLocalDate
 import id.jamalarjuna.pengeluaranku.ui.format.formatRupiah
@@ -96,7 +97,11 @@ fun TransactionFormScreen(
                 .padding(innerPadding),
         ) {
             FormTopBar(
-                title = if (form.isEditMode) "Ubah transaksi" else "Tambah transaksi",
+                title = when {
+                    form.isEditMode -> "Ubah transaksi"
+                    form.source == TransactionSource.OCR -> "Konfirmasi struk"
+                    else -> "Tambah transaksi"
+                },
                 onDismiss = onDismiss,
                 enabled = !form.isSaving,
             )
@@ -109,6 +114,15 @@ fun TransactionFormScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
             ) {
+                if (form.infoNotice != null) {
+                    Text(
+                        text = form.infoNotice,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 val parsedPreview = parsePositiveRupiahInput(form.amountInput)
                 OutlinedTextField(
                     value = form.amountInput,
@@ -258,19 +272,35 @@ fun TransactionFormScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                val formattedDate = formatLocalDate(form.date)
+                val formattedDate = form.date?.let { formatLocalDate(it) }
+                val dateBorderColor = if (form.dateError != null) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.outline
+                }
                 OutlinedButton(
                     onClick = { showDatePicker = true },
                     enabled = !form.isSaving,
                     shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    border = BorderStroke(1.dp, dateBorderColor),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .semantics {
-                            contentDescription = "Tanggal transaksi: $formattedDate. Ketuk untuk mengubah."
+                            contentDescription = if (formattedDate != null) {
+                                "Tanggal transaksi: $formattedDate. Ketuk untuk mengubah."
+                            } else {
+                                "Tanggal transaksi belum dipilih. Ketuk untuk memilih."
+                            }
                         },
                 ) {
+                    val primaryText = formattedDate ?: "Belum dipilih"
+                    val primaryColor = if (formattedDate != null) {
+                        MaterialTheme.colorScheme.onBackground
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    val actionText = if (formattedDate != null) "Ubah" else "Pilih"
                     if (isLargeFont) {
                         Column(
                             modifier = Modifier
@@ -278,12 +308,12 @@ fun TransactionFormScreen(
                                 .padding(vertical = 4.dp),
                         ) {
                             Text(
-                                text = formattedDate,
+                                text = primaryText,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onBackground,
+                                color = primaryColor,
                             )
                             Text(
-                                text = "Ubah tanggal",
+                                text = if (formattedDate != null) "Ubah tanggal" else "Pilih tanggal",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -294,19 +324,28 @@ fun TransactionFormScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = formattedDate,
+                                text = primaryText,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onBackground,
+                                color = primaryColor,
                                 modifier = Modifier.weight(1f),
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Ubah",
+                                text = actionText,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
+                }
+
+                if (form.dateError != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = form.dateError,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
 
                 if (form.submitError != null) {
@@ -359,7 +398,7 @@ fun TransactionFormScreen(
     }
 
     if (showDatePicker) {
-        val initialMillis = form.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val initialMillis = (form.date ?: LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
