@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_bg">#FF153E30</color>
+    <color name="splash_mark_bg">#FF1B493A</color>
+    <color name="splash_mark_border">#FF275746</color>
+    <color name="splash_mark_volt">#FFD6F34B</color>
+    <color name="splash_mark_bar">#FFF2F6F4</color>
+    <color name="app_bg_base">#FF0F1412</color>
+</resources>

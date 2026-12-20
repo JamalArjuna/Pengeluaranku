@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Brand/Mark (64x64) diskalakan 1.5x ke 96x96 di tengah safe circle 192dp splash API 33+ -->
+    <path
+        android:fillColor="@color/splash_mark_bg"
+        android:pathData="M126,96 L162,96 A30,30 0 0,1 192,126 L192,162 A30,30 0 0,1 162,192 L126,192 A30,30 0 0,1 96,162 L96,126 A30,30 0 0,1 126,96 Z"
+        android:strokeColor="@color/splash_mark_border"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillColor="@color/splash_mark_volt"
+        android:pathData="M132,133.5 A10.5,10.5 0 1,1 132,154.5 A10.5,10.5 0 1,1 132,133.5 Z" />
+    <path
+        android:fillColor="@color/splash_mark_bar"
+        android:pathData="M160.5,123 A6,6 0 0,1 166.5,129 L166.5,159 A6,6 0 0,1 160.5,165 A6,6 0 0,1 154.5,159 L154.5,129 A6,6 0 0,1 160.5,123 Z" />
+</vector>

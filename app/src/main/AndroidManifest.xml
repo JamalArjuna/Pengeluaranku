@@ -28,7 +28,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Pengeluaranku">
+            android:theme="@style/Theme.Pengeluaranku.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
