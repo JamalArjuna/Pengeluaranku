@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -125,7 +126,7 @@ fun TambahFab(
         )
         Text(
             text = label,
-            style = AppTheme.type.bodyLarge,
+            style = AppTheme.type.bodySmall,
             color = colors.accentOnVolt,
             maxLines = 1,
         )
@@ -144,14 +145,17 @@ fun ForestHeroCard(
 ) {
     val colors = AppTheme.colors
     val type = AppTheme.type
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
+    val amountStyle = if (isLargeFont) type.titleLarge else type.displayAmount
+    val summaryValueStyle = if (isLargeFont) type.bodySmall else type.bodyLarge
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(AppShapes.radius24)
             .background(colors.brandHero)
-            .padding(Spacing.space20),
-        verticalArrangement = Arrangement.spacedBy(Spacing.space12),
+            .padding(if (isLargeFont) Spacing.space16 else Spacing.space20),
+        verticalArrangement = Arrangement.spacedBy(if (isLargeFont) Spacing.space8 else Spacing.space12),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -185,7 +189,7 @@ fun ForestHeroCard(
         RupiahAmountText(
             amount = totalExpense,
             signMode = RupiahSignMode.ExpenseNegative,
-            style = type.displayAmount,
+            style = amountStyle,
             color = colors.textOnHero,
             maxLines = 2,
         )
@@ -194,6 +198,8 @@ fun ForestHeroCard(
             text = comparisonNote,
             style = type.label,
             color = colors.textOnForestMuted,
+            maxLines = if (isLargeFont) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
         )
 
         HorizontalDivider(thickness = 1.dp, color = colors.heroDivider)
@@ -211,11 +217,13 @@ fun ForestHeroCard(
                     text = stringResource(R.string.hero_total_income_label),
                     style = type.label,
                     color = colors.textOnForestMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 RupiahAmountText(
                     amount = totalIncome,
                     signMode = RupiahSignMode.IncomePositive,
-                    style = type.bodyLarge,
+                    style = summaryValueStyle,
                     color = colors.textOnHero,
                 )
             }
@@ -235,11 +243,13 @@ fun ForestHeroCard(
                     text = stringResource(R.string.hero_net_balance_label),
                     style = type.label,
                     color = colors.textOnForestMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 RupiahAmountText(
                     amount = netBalance,
                     signMode = RupiahSignMode.Signed,
-                    style = type.bodyLarge,
+                    style = summaryValueStyle,
                     color = colors.textOnHero,
                 )
             }

@@ -81,7 +81,7 @@ class HomeAndFormUiTest {
         composeRule.onNodeWithText("Desember 2026").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Bulan sebelumnya").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Bulan berikutnya").assertIsDisplayed()
-        composeRule.onNodeWithText("Total keluar").assertIsDisplayed()
+        composeRule.onNodeWithText("Total keluar · Des 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Tambah", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Tambah transaksi").assertIsDisplayed().performClick()
         assertTrue(addClicked)

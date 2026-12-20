@@ -17,12 +17,31 @@
     <string name="brand_tagline">Catat otomatis · Tetap di perangkat</string>
     <string name="loading_transactions">Memuat transaksi&#8230;</string>
 
+    <!-- Layar Home -->
+    <string name="home_hero_period_label">Total keluar · %1$s</string>
+    <string name="home_hero_tx_count">%1$d transaksi</string>
+    <string name="home_hero_note">Tercatat otomatis dari notifikasi, OCR struk, dan manual</string>
+    <string name="home_hero_empty_income">Total masuk: %1$s</string>
+    <string name="home_category_title">Keluar per kategori</string>
+    <string name="home_category_active_count">%1$d kategori aktif</string>
+    <string name="home_pick_receipt_ocr">Pilih foto struk (OCR)</string>
+    <string name="home_scanning_receipt">Membaca struk&#8230;</string>
+    <string name="home_pending_banner_title">%1$d perlu dicek</string>
+    <string name="home_pending_banner_subtitle">Ketuk untuk simpan, ubah, atau buang</string>
+    <string name="home_empty_heading">Belum ada transaksi bulan ini</string>
+    <string name="home_empty_desc">Tambah manual atau pilih foto struk dari galeri untuk mulai mencatat di Pengeluaranku.</string>
+    <string name="home_empty_add_manual">Tambah transaksi manual</string>
+    <string name="home_today_prefix">HARI INI · %1$s</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_close">Tutup</string>
+
     <!-- Aksesibilitas / contentDescription -->
     <string name="cd_back">Kembali</string>
     <string name="cd_close">Tutup</string>
     <string name="cd_previous_month">Bulan sebelumnya</string>
     <string name="cd_next_month">Bulan berikutnya</string>
     <string name="cd_settings">Pengaturan</string>
+    <string name="cd_add_transaction">Tambah transaksi</string>
     <string name="cd_pending_alert">Peringatan antrean perlu dicek</string>
     <string name="cd_navigate_next">Buka detail</string>
     <string name="cd_checked">Dipilih</string>

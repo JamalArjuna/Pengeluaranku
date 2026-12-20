@@ -58,7 +58,7 @@ class OcrFlowUiTest {
             }
         }
 
-        composeRule.onNodeWithText("Pilih foto struk").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Pilih foto struk (OCR)").performScrollTo().assertIsDisplayed().performClick()
         assertTrue(pickClicked)
 
         composeRule.onNodeWithText(

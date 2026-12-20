@@ -1,7 +1,9 @@
 package id.jamalarjuna.pengeluaranku.ui.home
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,43 +13,91 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import id.jamalarjuna.pengeluaranku.R
 import id.jamalarjuna.pengeluaranku.domain.model.MonthlySummary
 import id.jamalarjuna.pengeluaranku.domain.model.Transaction
+import id.jamalarjuna.pengeluaranku.domain.model.TransactionSource
+import id.jamalarjuna.pengeluaranku.domain.model.TransactionStatus
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionType
-import id.jamalarjuna.pengeluaranku.ui.format.formatRupiah
-import id.jamalarjuna.pengeluaranku.ui.format.formatSignedRupiah
-import id.jamalarjuna.pengeluaranku.ui.format.transactionTypeLabel
+import id.jamalarjuna.pengeluaranku.ui.components.AppButton
+import id.jamalarjuna.pengeluaranku.ui.components.AppButtonVariant
+import id.jamalarjuna.pengeluaranku.ui.components.AppStatusBarEffect
+import id.jamalarjuna.pengeluaranku.ui.components.AppStatusBarStyle
+import id.jamalarjuna.pengeluaranku.ui.components.ForestHeroCard
+import id.jamalarjuna.pengeluaranku.ui.components.HomeLoadingSkeleton
+import id.jamalarjuna.pengeluaranku.ui.components.HomeMonthTopBar
+import id.jamalarjuna.pengeluaranku.ui.components.PendingQueueBanner
+import id.jamalarjuna.pengeluaranku.ui.components.RupiahAmountText
+import id.jamalarjuna.pengeluaranku.ui.components.RupiahSignMode
+import id.jamalarjuna.pengeluaranku.ui.components.TambahFab
+import id.jamalarjuna.pengeluaranku.ui.components.TransactionRow
+import id.jamalarjuna.pengeluaranku.ui.components.formatDisplayRupiah
+import id.jamalarjuna.pengeluaranku.ui.theme.AppShapes
+import id.jamalarjuna.pengeluaranku.ui.theme.AppTheme
+import id.jamalarjuna.pengeluaranku.ui.theme.Radius
+import id.jamalarjuna.pengeluaranku.ui.theme.Spacing
+import java.time.LocalDate
+import java.time.YearMonth
+
+@Composable
+fun HomeRoute(
+    viewModel: HomeViewModel,
+    onSettingsClick: () -> Unit,
+    onPendingClick: () -> Unit,
+    onPickReceiptClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    HomeScreen(
+        uiState = uiState,
+        onPreviousMonth = viewModel::selectPreviousMonth,
+        onNextMonth = viewModel::selectNextMonth,
+        onAddClick = viewModel::openAddForm,
+        onTransactionClick = viewModel::openEditForm,
+        onRetry = viewModel::retry,
+        modifier = modifier,
+        onSettingsClick = onSettingsClick,
+        onPendingClick = onPendingClick,
+        onPickReceiptClick = onPickReceiptClick,
+        onDismissOcrError = viewModel::dismissOcrError,
+    )
+}
 
 @Composable
 fun HomeScreen(
@@ -57,37 +107,27 @@ fun HomeScreen(
     onAddClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
     onSettingsClick: () -> Unit = {},
     onPendingClick: () -> Unit = {},
     onPickReceiptClick: () -> Unit = {},
     onDismissOcrError: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
+    val colors = AppTheme.colors
+    val fabCd = stringResource(R.string.cd_add_transaction)
+
+    AppStatusBarEffect(
+        style = if (isSystemInDarkTheme()) AppStatusBarStyle.Dark else AppStatusBarStyle.Light,
+    )
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.bgBase,
         floatingActionButton = {
             if (uiState.content is HomeContentState.Ready) {
-                ExtendedFloatingActionButton(
+                TambahFab(
                     onClick = onAddClick,
-                    shape = RoundedCornerShape(8.dp),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Tambah transaksi" },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add),
-                            contentDescription = null,
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = "Tambah",
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    },
+                    modifier = Modifier.semantics { contentDescription = fabCd },
                 )
             }
         },
@@ -97,21 +137,21 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            MonthSelectorBar(
+            HomeMonthTopBar(
                 monthLabel = uiState.monthLabel,
                 onPreviousMonth = onPreviousMonth,
                 onNextMonth = onNextMonth,
                 onSettingsClick = onSettingsClick,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             when (val content = uiState.content) {
-                HomeContentState.Loading -> LoadingState()
-                is HomeContentState.Error -> ErrorState(
+                HomeContentState.Loading -> HomeLoadingContent()
+                is HomeContentState.Error -> HomeErrorContent(
                     message = content.message,
                     onRetry = onRetry,
                 )
-                is HomeContentState.Ready -> ReadyContent(
+                is HomeContentState.Ready -> HomeReadyContent(
+                    selectedMonth = uiState.selectedMonth,
                     summary = content.summary,
                     categoryExpenses = content.categoryExpenses,
                     groups = content.groups,
@@ -130,119 +170,55 @@ fun HomeScreen(
 }
 
 @Composable
-private fun MonthSelectorBar(
-    monthLabel: String,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    onSettingsClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(
-            onClick = onPreviousMonth,
-            modifier = Modifier
-                .widthIn(min = 48.dp)
-                .heightIn(min = 48.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_left),
-                contentDescription = "Bulan sebelumnya",
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-        Text(
-            text = monthLabel,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
-        IconButton(
-            onClick = onNextMonth,
-            modifier = Modifier
-                .widthIn(min = 48.dp)
-                .heightIn(min = 48.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = "Bulan berikutnya",
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-        IconButton(
-            onClick = onSettingsClick,
-            modifier = Modifier
-                .widthIn(min = 48.dp)
-                .heightIn(min = 48.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_settings),
-                contentDescription = "Pengaturan",
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-    }
-}
-
-@Composable
-private fun LoadingState() {
+private fun HomeLoadingContent() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.space20, vertical = Spacing.space16),
+    ) {
+        HomeLoadingSkeleton()
+    }
+}
+
+@Composable
+private fun HomeErrorContent(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = Spacing.space20, vertical = Spacing.space24),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AppShapes.radius24)
+                .background(colors.bgSurface)
+                .border(1.dp, colors.borderSubtle, AppShapes.radius24)
+                .padding(Spacing.space20),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space16),
         ) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             Text(
-                text = "Memuat transaksi...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = message,
+                style = AppTheme.type.bodyLarge,
+                color = colors.stateExpense,
+            )
+            AppButton(
+                text = stringResource(R.string.action_retry),
+                onClick = onRetry,
+                variant = AppButtonVariant.Secondary,
             )
         }
     }
 }
 
 @Composable
-private fun ErrorState(
-    message: String,
-    onRetry: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.Start,
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onRetry,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(text = "Coba lagi")
-        }
-    }
-}
-
-@Composable
-private fun ReadyContent(
+private fun HomeReadyContent(
+    selectedMonth: YearMonth,
     summary: MonthlySummary,
     categoryExpenses: List<CategoryExpenseItem>,
     groups: List<DayTransactionGroup>,
@@ -255,56 +231,381 @@ private fun ReadyContent(
     onAddClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
 ) {
+    val colors = AppTheme.colors
     val isLargeFont = LocalDensity.current.fontScale >= 1.5f
+    val sectionGap = if (isLargeFont) Spacing.space8 else Spacing.space16
+    val today = remember { LocalDate.now() }
+    val shortPeriod = remember(selectedMonth) { formatShortYearMonth(selectedMonth) }
+    val totalTransactionCount = remember(groups) { groups.sumOf { it.items.size } }
+    val isEmptyMonth = groups.isEmpty()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = Spacing.space20,
+            end = Spacing.space20,
+            top = sectionGap,
+            bottom = 96.dp,
+        ),
     ) {
-        item(key = "summary") {
-            SummarySection(
-                summary = summary,
-                categoryExpenses = categoryExpenses,
-                isLargeFont = isLargeFont,
-                isScanningReceipt = isScanningReceipt,
-                ocrError = ocrError,
-                onPickReceiptClick = onPickReceiptClick,
-                onDismissOcrError = onDismissOcrError,
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
-
-        if (pendingCount > 0) {
-            item(key = "pending_banner") {
-                PendingQueueBannerRow(
-                    pendingCount = pendingCount,
-                    onClick = onPendingClick,
+        if (isEmptyMonth) {
+            item(key = "empty_hero") {
+                EmptyForestHeroCard(
+                    periodLabel = stringResource(R.string.home_hero_period_label, shortPeriod),
+                    totalExpense = summary.totalExpense,
+                    totalIncome = summary.totalIncome,
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(modifier = Modifier.height(Spacing.space16))
             }
-        }
 
-        if (groups.isEmpty()) {
-            item(key = "empty") {
-                EmptyState(onAddClick = onAddClick)
+            if (pendingCount > 0) {
+                item(key = "pending_banner") {
+                    PendingQueueBanner(
+                        title = stringResource(R.string.home_pending_banner_title, pendingCount),
+                        subtitle = stringResource(R.string.home_pending_banner_subtitle),
+                        onClick = onPendingClick,
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.space16))
+                }
+            }
+
+            item(key = "empty_card") {
+                EmptyStateCard(
+                    isScanningReceipt = isScanningReceipt,
+                    ocrError = ocrError,
+                    onPickReceiptClick = onPickReceiptClick,
+                    onAddClick = onAddClick,
+                    onDismissOcrError = onDismissOcrError,
+                )
             }
         } else {
-            groups.forEach { group ->
-                item(key = "date-${group.date}") {
-                    DateGroupHeader(label = group.label)
+            item(key = "hero") {
+                ForestHeroCard(
+                    periodLabel = stringResource(R.string.home_hero_period_label, shortPeriod),
+                    transactionCountLabel = stringResource(R.string.home_hero_tx_count, totalTransactionCount),
+                    totalExpense = summary.totalExpense,
+                    comparisonNote = stringResource(R.string.home_hero_note),
+                    totalIncome = summary.totalIncome,
+                    netBalance = summary.totalIncome - summary.totalExpense,
+                )
+                Spacer(modifier = Modifier.height(sectionGap))
+            }
+
+            if (categoryExpenses.isNotEmpty()) {
+                item(key = "category_summary") {
+                    CategorySummaryCard(categoryExpenses = categoryExpenses)
+                    Spacer(modifier = Modifier.height(sectionGap))
                 }
-                items(
-                    items = group.items,
-                    key = { it.id },
-                ) { transaction ->
-                    TransactionRow(
-                        transaction = transaction,
-                        isLargeFont = isLargeFont,
-                        onClick = { onTransactionClick(transaction) },
+            }
+
+            item(key = "ocr_shortcut") {
+                OcrShortcutBlock(
+                    isScanningReceipt = isScanningReceipt,
+                    ocrError = ocrError,
+                    onPickReceiptClick = onPickReceiptClick,
+                    onDismissOcrError = onDismissOcrError,
+                )
+                Spacer(modifier = Modifier.height(sectionGap))
+            }
+
+            if (pendingCount > 0) {
+                item(key = "pending_banner") {
+                    PendingQueueBanner(
+                        title = stringResource(R.string.home_pending_banner_title, pendingCount),
+                        subtitle = stringResource(R.string.home_pending_banner_subtitle),
+                        onClick = onPendingClick,
                     )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                    Spacer(modifier = Modifier.height(sectionGap))
+                }
+            }
+
+            groups.forEachIndexed { groupIndex, group ->
+                val dayExpenseTotal = computeDayExpenseTotal(group.items)
+                item(key = "date-${group.date}") {
+                    if (groupIndex > 0) {
+                        Spacer(modifier = Modifier.height(Spacing.space16))
+                    }
+                    DateGroupHeaderRow(
+                        group = group,
+                        today = today,
+                        dayExpenseTotal = dayExpenseTotal,
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.space8))
+                }
+
+                itemsIndexed(
+                    items = group.items,
+                    key = { _, tx -> tx.id },
+                ) { index, transaction ->
+                    val isFirst = index == 0
+                    val isLast = index == group.items.lastIndex
+                    val categoryToken = categoryVisualToken(transaction.category, colors)
+                    val rowShape = when {
+                        isFirst && isLast -> AppShapes.radius16
+                        isFirst -> RoundedCornerShape(
+                            topStart = Radius.radius16,
+                            topEnd = Radius.radius16,
+                        )
+                        isLast -> RoundedCornerShape(
+                            bottomStart = Radius.radius16,
+                            bottomEnd = Radius.radius16,
+                        )
+                        else -> RoundedCornerShape(0.dp)
+                    }
+                    val borderColor = colors.borderSubtle
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(rowShape)
+                            .cardGroupBorder(
+                                isFirst = isFirst,
+                                isLast = isLast,
+                                borderColor = borderColor,
+                                radius = Radius.radius16,
+                            ),
+                    ) {
+                        TransactionRow(
+                            type = mapRowType(transaction.type),
+                            merchant = formatTransactionMerchant(transaction),
+                            meta = formatTransactionMeta(transaction),
+                            amount = transaction.amount ?: 0L,
+                            avatarLabel = if (transaction.type == TransactionType.EXPENSE) {
+                                categoryToken.code
+                            } else {
+                                null
+                            },
+                            categoryContainerColor = categoryToken.tint,
+                            categoryContentColor = categoryToken.accent,
+                            sourceBadge = mapSourceBadge(transaction.source),
+                            showDivider = !isLast,
+                            onClick = { onTransactionClick(transaction) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.cardGroupBorder(
+    isFirst: Boolean,
+    isLast: Boolean,
+    borderColor: Color,
+    radius: androidx.compose.ui.unit.Dp,
+): Modifier = drawWithContent {
+    drawContent()
+    val strokePx = 1.dp.toPx()
+    val half = strokePx / 2f
+    val r = radius.toPx()
+    val w = size.width
+    val h = size.height
+    when {
+        isFirst && isLast -> drawRoundRect(
+            color = borderColor,
+            topLeft = Offset(half, half),
+            size = Size(w - strokePx, h - strokePx),
+            cornerRadius = CornerRadius(r, r),
+            style = Stroke(strokePx),
+        )
+        isFirst -> {
+            val path = Path().apply {
+                moveTo(half, h)
+                lineTo(half, r)
+                arcTo(Rect(half, half, half + 2 * r, half + 2 * r), 180f, 90f, false)
+                lineTo(w - r - half, half)
+                arcTo(Rect(w - half - 2 * r, half, w - half, half + 2 * r), 270f, 90f, false)
+                lineTo(w - half, h)
+            }
+            drawPath(path, borderColor, style = Stroke(strokePx))
+        }
+        isLast -> {
+            val path = Path().apply {
+                moveTo(half, 0f)
+                lineTo(half, h - r - half)
+                arcTo(Rect(half, h - half - 2 * r, half + 2 * r, h - half), 180f, -90f, false)
+                lineTo(w - r - half, h - half)
+                arcTo(Rect(w - half - 2 * r, h - half - 2 * r, w - half, h - half), 90f, -90f, false)
+                lineTo(w - half, 0f)
+            }
+            drawPath(path, borderColor, style = Stroke(strokePx))
+        }
+        else -> {
+            drawLine(borderColor, Offset(half, 0f), Offset(half, h), strokePx)
+            drawLine(borderColor, Offset(w - half, 0f), Offset(w - half, h), strokePx)
+        }
+    }
+}
+
+@Composable
+private fun EmptyForestHeroCard(
+    periodLabel: String,
+    totalExpense: Long,
+    totalIncome: Long,
+) {
+    val colors = AppTheme.colors
+    val type = AppTheme.type
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AppShapes.radius24)
+            .background(colors.brandHero)
+            .padding(Spacing.space20),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space8),
+    ) {
+        Text(
+            text = periodLabel,
+            style = type.label,
+            color = colors.textOnForestMuted,
+        )
+        RupiahAmountText(
+            amount = totalExpense,
+            signMode = RupiahSignMode.ExpenseNegative,
+            style = type.displayAmount,
+            color = colors.textOnHero,
+            maxLines = 2,
+        )
+        Text(
+            text = stringResource(
+                R.string.home_hero_empty_income,
+                formatDisplayRupiah(totalIncome, RupiahSignMode.Plain),
+            ),
+            style = type.label,
+            color = colors.textOnForestMuted,
+        )
+    }
+}
+
+@Composable
+private fun EmptyStateCard(
+    isScanningReceipt: Boolean,
+    ocrError: String?,
+    onPickReceiptClick: () -> Unit,
+    onAddClick: () -> Unit,
+    onDismissOcrError: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    val type = AppTheme.type
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AppShapes.radius24)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, AppShapes.radius24)
+            .padding(Spacing.space20),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space12),
+    ) {
+        Text(
+            text = stringResource(R.string.home_empty_heading),
+            style = type.titleMedium,
+            color = colors.textPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = stringResource(R.string.home_empty_desc),
+            style = type.bodySmall,
+            color = colors.textSecondary,
+        )
+        AppButton(
+            text = stringResource(R.string.home_pick_receipt_ocr),
+            onClick = onPickReceiptClick,
+            variant = AppButtonVariant.Primary,
+            enabled = !isScanningReceipt,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        AppButton(
+            text = stringResource(R.string.home_empty_add_manual),
+            onClick = onAddClick,
+            variant = AppButtonVariant.Secondary,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OcrFeedbackBlock(
+            isScanningReceipt = isScanningReceipt,
+            ocrError = ocrError,
+            onDismissOcrError = onDismissOcrError,
+        )
+    }
+}
+
+@Composable
+private fun CategorySummaryCard(
+    categoryExpenses: List<CategoryExpenseItem>,
+) {
+    val colors = AppTheme.colors
+    val type = AppTheme.type
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AppShapes.radius16)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, AppShapes.radius16)
+            .padding(if (isLargeFont) Spacing.space12 else Spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(if (isLargeFont) Spacing.space8 else Spacing.space12),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.home_category_title),
+                style = if (isLargeFont) type.bodySmall else type.bodyLarge,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.home_category_active_count, categoryExpenses.size),
+                style = type.label,
+                color = colors.textSecondary,
+                maxLines = 1,
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Spacing.space8),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.space4),
+        ) {
+            categoryExpenses.forEach { item ->
+                val token = categoryVisualToken(item.category, colors)
+                Box(
+                    modifier = Modifier
+                        .weight(item.amount.toFloat().coerceAtLeast(1f))
+                        .height(Spacing.space8)
+                        .clip(AppShapes.radiusPill)
+                        .background(token.accent),
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.space4)) {
+            categoryExpenses.forEach { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = item.category,
+                        style = type.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    RupiahAmountText(
+                        amount = item.amount,
+                        signMode = RupiahSignMode.ExpenseNegative,
+                        style = type.bodySmall,
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.End,
                     )
                 }
             }
@@ -313,351 +614,223 @@ private fun ReadyContent(
 }
 
 @Composable
-private fun SummarySection(
-    summary: MonthlySummary,
-    categoryExpenses: List<CategoryExpenseItem>,
-    isLargeFont: Boolean,
+private fun OcrShortcutBlock(
     isScanningReceipt: Boolean,
     ocrError: String?,
     onPickReceiptClick: () -> Unit,
     onDismissOcrError: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 20.dp),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space12),
     ) {
-        Text(
-            text = "Total keluar",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = if (summary.totalExpense > 0L) {
-                "-${formatRupiah(summary.totalExpense)}"
-            } else {
-                formatRupiah(0L)
-            },
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontFeatureSettings = "tnum",
-            ),
-            color = if (summary.totalExpense > 0L) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            },
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        LedgerKeyValueRow(
-            label = "Total masuk",
-            value = if (summary.totalIncome > 0L) {
-                "+${formatRupiah(summary.totalIncome)}"
-            } else {
-                formatRupiah(0L)
-            },
-            valueColor = if (summary.totalIncome > 0L) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            isLargeFont = isLargeFont,
-        )
-
-        if (categoryExpenses.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Keluar per kategori",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            categoryExpenses.forEach { item ->
-                LedgerKeyValueRow(
-                    label = item.category,
-                    value = "-${formatRupiah(item.amount)}",
-                    valueColor = MaterialTheme.colorScheme.onBackground,
-                    isLargeFont = isLargeFont,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
+        AppButton(
+            text = stringResource(R.string.home_pick_receipt_ocr),
             onClick = onPickReceiptClick,
+            variant = AppButtonVariant.Secondary,
             enabled = !isScanningReceipt,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OcrFeedbackBlock(
+            isScanningReceipt = isScanningReceipt,
+            ocrError = ocrError,
+            onDismissOcrError = onDismissOcrError,
+        )
+    }
+}
+
+@Composable
+private fun OcrFeedbackBlock(
+    isScanningReceipt: Boolean,
+    ocrError: String?,
+    onDismissOcrError: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    if (isScanningReceipt) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = colors.brandForest,
+            )
+            Text(
+                text = stringResource(R.string.home_scanning_receipt),
+                style = AppTheme.type.bodySmall,
+                color = colors.textSecondary,
+            )
+        }
+    }
+
+    if (ocrError != null) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp),
+                .clip(AppShapes.radius16)
+                .background(colors.stateExpenseTint)
+                .padding(Spacing.space12),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space8),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_receipt),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Pilih foto struk")
-        }
-
-        if (isScanningReceipt) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = "Membaca struk...",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        if (ocrError != null) {
-            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = ocrError,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                style = AppTheme.type.bodySmall,
+                color = colors.stateExpense,
             )
-            TextButton(
+            AppButton(
+                text = stringResource(R.string.action_close),
                 onClick = onDismissOcrError,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(text = "Tutup")
-            }
-        }
-    }
-}
-
-@Composable
-private fun LedgerKeyValueRow(
-    label: String,
-    value: String,
-    valueColor: androidx.compose.ui.graphics.Color,
-    isLargeFont: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    if (isLargeFont) {
-        Column(modifier = modifier.fillMaxWidth()) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFeatureSettings = "tnum",
-                ),
-                color = valueColor,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    } else {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFeatureSettings = "tnum",
-                ),
-                color = valueColor,
-                textAlign = TextAlign.End,
+                variant = AppButtonVariant.Ghost,
             )
         }
     }
 }
 
 @Composable
-private fun PendingQueueBannerRow(
-    pendingCount: Int,
-    onClick: () -> Unit,
+private fun DateGroupHeaderRow(
+    group: DayTransactionGroup,
+    today: LocalDate,
+    dayExpenseTotal: Long,
 ) {
+    val colors = AppTheme.colors
+    val todayPattern = stringResource(R.string.home_today_prefix, "%1\$s")
+    val headerLabel = formatDateGroupTitle(
+        group = group,
+        today = today,
+        todayPrefixPattern = { shortDate -> todayPattern.replace("%1\$s", shortDate) },
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(
-                role = Role.Button,
-                onClickLabel = "Buka antrean perlu dicek",
-                onClick = onClick,
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .semantics { heading() },
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "$pendingCount perlu dicek",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = MaterialTheme.colorScheme.tertiary,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "Ketuk untuk simpan, ubah, atau buang",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(
+            text = headerLabel,
+            style = AppTheme.type.label,
+            color = colors.textSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        if (dayExpenseTotal > 0L) {
+            RupiahAmountText(
+                amount = dayExpenseTotal,
+                signMode = RupiahSignMode.ExpenseNegative,
+                style = AppTheme.type.label,
+                color = colors.textSecondary,
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Icon(
-            painter = painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.tertiary,
-        )
     }
 }
 
-@Composable
-private fun DateGroupHeader(label: String) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
-            .semantics { heading() },
+private class HomeStatePreviewProvider : PreviewParameterProvider<HomeUiState> {
+    private val sampleMonth = YearMonth.of(2026, 12)
+    private val sampleDate = LocalDate.of(2026, 12, 19)
+
+    override val values: Sequence<HomeUiState> = sequenceOf(
+        HomeUiState(
+            selectedMonth = sampleMonth,
+            monthLabel = "Desember 2026",
+            pendingCount = 2,
+            content = HomeContentState.Ready(
+                summary = MonthlySummary(
+                    totalExpense = 2_845_000L,
+                    totalIncome = 8_500_000L,
+                    expenseByCategory = mapOf(
+                        "Makan" to 1_080_000L,
+                        "Tagihan" to 744_000L,
+                        "Transportasi" to 450_000L,
+                        "Belanja" to 571_000L,
+                    ),
+                ),
+                categoryExpenses = listOf(
+                    CategoryExpenseItem("Makan", 1_080_000L),
+                    CategoryExpenseItem("Tagihan", 744_000L),
+                    CategoryExpenseItem("Transportasi", 450_000L),
+                    CategoryExpenseItem("Belanja", 571_000L),
+                ),
+                groups = listOf(
+                    DayTransactionGroup(
+                        date = sampleDate,
+                        label = "19 Des 2026",
+                        items = listOf(
+                            Transaction(
+                                id = 1L,
+                                amount = 28_000L,
+                                type = TransactionType.EXPENSE,
+                                status = TransactionStatus.CONFIRMED,
+                                source = TransactionSource.NOTIFICATION,
+                                merchant = "Kopi Kenangan",
+                                category = "Makan",
+                                occurredAt = 1_797_646_440_000L,
+                            ),
+                            Transaction(
+                                id = 2L,
+                                amount = 68_500L,
+                                type = TransactionType.EXPENSE,
+                                status = TransactionStatus.CONFIRMED,
+                                source = TransactionSource.OCR,
+                                merchant = "Indomaret Kemang",
+                                category = "Belanja",
+                                occurredAt = 1_797_664_520_000L,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        HomeUiState(
+            selectedMonth = sampleMonth,
+            monthLabel = "Desember 2026",
+            content = HomeContentState.Ready(
+                summary = MonthlySummary(0L, 0L, emptyMap()),
+                categoryExpenses = emptyList(),
+                groups = emptyList(),
+            ),
+        ),
+        HomeUiState(
+            selectedMonth = sampleMonth,
+            monthLabel = "Desember 2026",
+            content = HomeContentState.Loading,
+        ),
+        HomeUiState(
+            selectedMonth = sampleMonth,
+            monthLabel = "Desember 2026",
+            content = HomeContentState.Error("Gagal memuat transaksi dari perangkat."),
+        ),
     )
 }
 
+@Preview(name = "Home Light", showBackground = true, widthDp = 360, heightDp = 800)
+@Preview(
+    name = "Home Dark",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 800,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Preview(
+    name = "Home Font 1.3x",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 800,
+    fontScale = 1.3f,
+)
 @Composable
-private fun TransactionRow(
-    transaction: Transaction,
-    isLargeFont: Boolean,
-    onClick: () -> Unit,
+private fun HomeScreenPreview(
+    @PreviewParameter(HomeStatePreviewProvider::class) uiState: HomeUiState,
 ) {
-    val title = transaction.merchant?.takeIf { it.isNotBlank() } ?: transaction.category
-    val subtitle = buildString {
-        if (!transaction.merchant.isNullOrBlank()) {
-            append(transaction.category)
-            append(" · ")
-        }
-        append(transactionTypeLabel(transaction.type))
-    }
-    val amountValue = transaction.amount ?: 0L
-    val amountText = formatSignedRupiah(amountValue, transaction.type)
-    val amountColor = when (transaction.type) {
-        TransactionType.EXPENSE -> MaterialTheme.colorScheme.error
-        TransactionType.INCOME -> MaterialTheme.colorScheme.primary
-        TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    val rowModifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = 48.dp)
-        .clickable(
-            role = Role.Button,
-            onClickLabel = "Ubah transaksi",
-            onClick = onClick,
+    AppTheme {
+        HomeScreen(
+            uiState = uiState,
+            onPreviousMonth = {},
+            onNextMonth = {},
+            onAddClick = {},
+            onTransactionClick = {},
+            onRetry = {},
         )
-        .padding(horizontal = 16.dp, vertical = 12.dp)
-
-    if (isLargeFont) {
-        Column(modifier = rowModifier) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = amountText,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.Medium,
-                ),
-                color = amountColor,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    } else {
-        Row(
-            modifier = rowModifier,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = amountText,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.Medium,
-                ),
-                color = amountColor,
-                textAlign = TextAlign.End,
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyState(onAddClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        Text(
-            text = "Belum ada transaksi bulan ini. Tambah manual atau pilih foto struk.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onAddClick,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(text = "Tambah transaksi")
-        }
     }
 }
