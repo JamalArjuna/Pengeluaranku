@@ -1,4 +1,29 @@
 <resources>
     <string name="app_name">Pengeluaranku</string>
     <string name="notification_listener_label">Pembaca Notifikasi Pengeluaranku</string>
+
+    <!-- Badge & label komponen (Figma: Pengeluaranku_Redesign) -->
+    <string name="badge_source_notification">Notifikasi</string>
+    <string name="badge_source_ocr">OCR</string>
+    <string name="badge_source_manual">Manual</string>
+    <string name="badge_status_pending">Perlu dicek</string>
+    <string name="badge_status_duplicate">Mungkin dobel</string>
+    <string name="badge_status_active">Aktif</string>
+    <string name="badge_status_inactive">Belum aktif</string>
+
+    <string name="fab_add_label">Tambah</string>
+    <string name="hero_total_income_label">Total masuk</string>
+    <string name="hero_net_balance_label">Selisih bersih</string>
+    <string name="brand_tagline">Catat otomatis · Tetap di perangkat</string>
+    <string name="loading_transactions">Memuat transaksi&#8230;</string>
+
+    <!-- Aksesibilitas / contentDescription -->
+    <string name="cd_back">Kembali</string>
+    <string name="cd_close">Tutup</string>
+    <string name="cd_previous_month">Bulan sebelumnya</string>
+    <string name="cd_next_month">Bulan berikutnya</string>
+    <string name="cd_settings">Pengaturan</string>
+    <string name="cd_pending_alert">Peringatan antrean perlu dicek</string>
+    <string name="cd_navigate_next">Buka detail</string>
+    <string name="cd_checked">Dipilih</string>
 </resources>
