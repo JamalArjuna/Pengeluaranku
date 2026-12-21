@@ -7,6 +7,7 @@ import id.jamalarjuna.pengeluaranku.domain.model.TransactionSource
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionType
 import id.jamalarjuna.pengeluaranku.ui.components.SourceBadgeType
 import id.jamalarjuna.pengeluaranku.ui.components.TransactionRowType
+import id.jamalarjuna.pengeluaranku.ui.format.formatYearMonth
 import id.jamalarjuna.pengeluaranku.ui.format.transactionTypeLabel
 import id.jamalarjuna.pengeluaranku.ui.theme.AppColors
 import java.time.LocalDate
@@ -48,6 +49,9 @@ internal fun categoryVisualToken(category: String, colors: AppColors): CategoryV
 
 internal fun formatShortYearMonth(yearMonth: YearMonth): String =
     "${INDONESIAN_MONTHS_SHORT[yearMonth.monthValue - 1]} ${yearMonth.year}"
+
+internal fun formatFullLocalDate(date: LocalDate): String =
+    "${date.dayOfMonth} ${formatYearMonth(YearMonth.from(date))}"
 
 internal fun formatShortDayMonthUpper(date: LocalDate): String =
     "${date.dayOfMonth} ${INDONESIAN_MONTHS_SHORT[date.monthValue - 1].uppercase()}"

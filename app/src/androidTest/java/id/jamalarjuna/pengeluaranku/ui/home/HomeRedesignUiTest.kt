@@ -1,11 +1,16 @@
 package id.jamalarjuna.pengeluaranku.ui.home
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import id.jamalarjuna.pengeluaranku.domain.model.MonthlySummary
 import id.jamalarjuna.pengeluaranku.domain.model.Transaction
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionCategories
@@ -152,5 +157,96 @@ class HomeRedesignUiTest {
         composeRule.onNode(androidx.compose.ui.test.hasScrollAction())
             .performScrollToNode(hasText("Transaksi Uji #220"))
         composeRule.onNodeWithText("Transaksi Uji #220").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeScreen_showsErrorCardAndRetryAction_matchingFigmaGap11() {
+        var retried = false
+        val errorState = HomeUiState(
+            selectedMonth = YearMonth.of(2026, 12),
+            monthLabel = "Desember 2026",
+            content = HomeContentState.Error("Gagal memuat transaksi bulan ini."),
+        )
+
+        composeRule.setContent {
+            AppTheme(darkTheme = true) {
+                HomeScreen(
+                    uiState = errorState,
+                    onPreviousMonth = {},
+                    onNextMonth = {},
+                    onAddClick = {},
+                    onTransactionClick = {},
+                    onRetry = { retried = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Peringatan gagal memuat").assertIsDisplayed()
+        composeRule.onNodeWithText("Gagal memuat transaksi bulan ini.").assertIsDisplayed()
+        composeRule.onNodeWithText("Data lokal tetap aman di perangkat").assertIsDisplayed()
+        composeRule.onNodeWithText("Coba lagi")
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(retried)
+    }
+
+    @Test
+    fun homeScreen_showsOcrScanningAndErrorBanners_matchingFigmaGap12And13() {
+        var dismissed = false
+        val scanningState = HomeUiState(
+            selectedMonth = YearMonth.of(2026, 12),
+            monthLabel = "Desember 2026",
+            isScanningReceipt = true,
+            ocrError = "Foto struk gagal dibaca. Coba pilih foto lain atau tambah manual.",
+            content = HomeContentState.Ready(
+                summary = MonthlySummary(28_000L, 0L, mapOf("Makan" to 28_000L)),
+                categoryExpenses = listOf(CategoryExpenseItem("Makan", 28_000L)),
+                groups = listOf(
+                    DayTransactionGroup(
+                        date = LocalDate.of(2026, 12, 19),
+                        label = "19 Des 2026",
+                        items = listOf(
+                            Transaction(
+                                id = 1L,
+                                amount = 28_000L,
+                                type = TransactionType.EXPENSE,
+                                status = TransactionStatus.CONFIRMED,
+                                source = TransactionSource.NOTIFICATION,
+                                merchant = "Kopi Kenangan",
+                                category = "Makan",
+                                occurredAt = 1_797_646_440_000L,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        composeRule.setContent {
+            AppTheme(darkTheme = false) {
+                HomeScreen(
+                    uiState = scanningState,
+                    onPreviousMonth = {},
+                    onNextMonth = {},
+                    onAddClick = {},
+                    onTransactionClick = {},
+                    onRetry = {},
+                    onDismissOcrError = { dismissed = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Pilih foto struk (OCR)").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Sedang memindai struk").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Membaca struk\u2026").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Mengekstrak nominal dan nama toko di perangkat").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Struk tidak terbaca").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Tutup")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(dismissed)
     }
 }

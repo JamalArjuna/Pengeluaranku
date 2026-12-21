@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -337,6 +339,7 @@ fun SubScreenTopBar(
     navigationIcon: SubScreenNavigationIcon,
     onNavigationClick: () -> Unit,
     modifier: Modifier = Modifier,
+    navigationEnabled: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = AppTheme.colors
@@ -360,13 +363,14 @@ fun SubScreenTopBar(
         ) {
             IconButton(
                 onClick = onNavigationClick,
+                enabled = navigationEnabled,
                 modifier = Modifier.size(Spacing.space48),
             ) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = stringResource(cdRes),
                     modifier = Modifier.size(24.dp),
-                    tint = colors.textPrimary,
+                    tint = if (navigationEnabled) colors.textPrimary else colors.textDisabled,
                 )
             }
 
@@ -376,7 +380,9 @@ fun SubScreenTopBar(
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
 
             actions()

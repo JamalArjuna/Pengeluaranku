@@ -26,6 +26,10 @@
     <string name="home_category_active_count">%1$d kategori aktif</string>
     <string name="home_pick_receipt_ocr">Pilih foto struk (OCR)</string>
     <string name="home_scanning_receipt">Membaca struk&#8230;</string>
+    <string name="home_scanning_receipt_subtitle">Mengekstrak nominal dan nama toko di perangkat</string>
+    <string name="home_ocr_error_title">Struk tidak terbaca</string>
+    <string name="home_error_sublabel">Data lokal tetap aman di perangkat</string>
+    <string name="home_error_desc">Terjadi kendala saat membaca daftar transaksi dari penyimpanan perangkat. Coba muat ulang untuk menampilkan ringkasan %1$s.</string>
     <string name="home_pending_banner_title">%1$d perlu dicek</string>
     <string name="home_pending_banner_subtitle">Ketuk untuk simpan, ubah, atau buang</string>
     <string name="home_empty_heading">Belum ada transaksi bulan ini</string>
@@ -34,6 +38,39 @@
     <string name="home_today_prefix">HARI INI · %1$s</string>
     <string name="action_retry">Coba lagi</string>
     <string name="action_close">Tutup</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_pick">Pilih</string>
+
+    <!-- Layar Form Tambah / Ubah Transaksi -->
+    <string name="form_title_add">Tambah transaksi</string>
+    <string name="form_title_edit">Ubah transaksi</string>
+    <string name="form_title_ocr">Konfirmasi struk</string>
+    <string name="form_currency_prefix">Rp</string>
+    <string name="form_amount_label">Nominal (Rp)</string>
+    <string name="form_amount_placeholder">0</string>
+    <string name="form_amount_helper_empty">Rupiah utuh tanpa desimal</string>
+    <string name="form_amount_helper_formatted">%1$s · Rupiah utuh tanpa desimal</string>
+    <string name="form_type_label">Jenis</string>
+    <string name="form_type_expense">Pengeluaran</string>
+    <string name="form_type_income">Pemasukan</string>
+    <string name="form_type_transfer">Pindah dana</string>
+    <string name="form_category_label">Kategori</string>
+    <string name="form_merchant_label">Toko / catatan (opsional)</string>
+    <string name="form_merchant_placeholder">Misal: Warung makan</string>
+    <string name="form_merchant_helper">Opsional, misal: Warung makan</string>
+    <string name="form_date_label">Tanggal</string>
+    <string name="form_date_unset">Belum dipilih</string>
+    <string name="form_date_action_change">Ubah</string>
+    <string name="form_date_action_pick">Pilih</string>
+    <string name="form_date_action_change_large">Ubah tanggal</string>
+    <string name="form_date_action_pick_large">Pilih tanggal</string>
+    <string name="form_action_save">Simpan</string>
+    <string name="form_action_save_edit">Simpan perubahan</string>
+    <string name="form_action_saving">Menyimpan&#8230;</string>
+    <string name="form_action_delete">Hapus transaksi</string>
+    <string name="form_delete_dialog_title">Hapus transaksi?</string>
+    <string name="form_delete_dialog_message">Transaksi ini akan dihapus dari catatan.</string>
 
     <!-- Aksesibilitas / contentDescription -->
     <string name="cd_back">Kembali</string>
@@ -43,6 +80,11 @@
     <string name="cd_settings">Pengaturan</string>
     <string name="cd_add_transaction">Tambah transaksi</string>
     <string name="cd_pending_alert">Peringatan antrean perlu dicek</string>
+    <string name="cd_error_alert">Peringatan gagal memuat</string>
+    <string name="cd_ocr_scanning">Sedang memindai struk</string>
+    <string name="cd_form_submit_error">Peringatan gagal menyimpan</string>
+    <string name="cd_form_date_selected">Tanggal transaksi: %1$s. Ketuk untuk mengubah.</string>
+    <string name="cd_form_date_unset">Tanggal transaksi belum dipilih. Ketuk untuk memilih.</string>
     <string name="cd_navigate_next">Buka detail</string>
     <string name="cd_checked">Dipilih</string>
 </resources>

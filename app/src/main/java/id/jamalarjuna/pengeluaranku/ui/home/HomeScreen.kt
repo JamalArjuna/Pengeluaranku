@@ -3,6 +3,7 @@ package id.jamalarjuna.pengeluaranku.ui.home
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +22,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +42,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -148,6 +153,7 @@ fun HomeScreen(
                 HomeContentState.Loading -> HomeLoadingContent()
                 is HomeContentState.Error -> HomeErrorContent(
                     message = content.message,
+                    monthLabel = uiState.monthLabel,
                     onRetry = onRetry,
                 )
                 is HomeContentState.Ready -> HomeReadyContent(
@@ -184,14 +190,16 @@ private fun HomeLoadingContent() {
 @Composable
 private fun HomeErrorContent(
     message: String,
+    monthLabel: String,
     onRetry: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    Box(
+    val type = AppTheme.type
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = Spacing.space20, vertical = Spacing.space24),
-        contentAlignment = Alignment.Center,
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.space20, vertical = Spacing.space16),
     ) {
         Column(
             modifier = Modifier
@@ -202,15 +210,54 @@ private fun HomeErrorContent(
                 .padding(Spacing.space20),
             verticalArrangement = Arrangement.spacedBy(Spacing.space16),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(AppShapes.radius12)
+                        .background(colors.stateExpenseTint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_alert),
+                        contentDescription = stringResource(R.string.cd_error_alert),
+                        modifier = Modifier.size(24.dp),
+                        tint = colors.stateExpense,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+                ) {
+                    Text(
+                        text = message,
+                        style = type.bodyLarge,
+                        color = colors.textPrimary,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = stringResource(R.string.home_error_sublabel),
+                        style = type.label,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
+
             Text(
-                text = message,
-                style = AppTheme.type.bodyLarge,
-                color = colors.stateExpense,
+                text = stringResource(R.string.home_error_desc, monthLabel),
+                style = type.bodySmall,
+                color = colors.textSecondary,
             )
+
             AppButton(
                 text = stringResource(R.string.action_retry),
                 onClick = onRetry,
-                variant = AppButtonVariant.Secondary,
+                variant = AppButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -646,21 +693,60 @@ private fun OcrFeedbackBlock(
     onDismissOcrError: () -> Unit,
 ) {
     val colors = AppTheme.colors
+    val type = AppTheme.type
     if (isScanningReceipt) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AppShapes.radius16)
+                .background(colors.bgSurface)
+                .border(1.dp, colors.brandForest, AppShapes.radius16)
+                .padding(horizontal = Spacing.space16, vertical = Spacing.space12),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space12),
         ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(AppShapes.radius12)
+                        .background(colors.brandPrimaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_scan),
+                        contentDescription = stringResource(R.string.cd_ocr_scanning),
+                        modifier = Modifier.size(24.dp),
+                        tint = colors.brandOnPrimaryContainer,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_scanning_receipt),
+                        style = type.bodySmall,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.home_scanning_receipt_subtitle),
+                        style = type.label,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Spacing.space4)
+                    .clip(AppShapes.radiusPill),
                 color = colors.brandForest,
-            )
-            Text(
-                text = stringResource(R.string.home_scanning_receipt),
-                style = AppTheme.type.bodySmall,
-                color = colors.textSecondary,
+                trackColor = colors.bgSubtle,
             )
         }
     }
@@ -671,19 +757,63 @@ private fun OcrFeedbackBlock(
                 .fillMaxWidth()
                 .clip(AppShapes.radius16)
                 .background(colors.stateExpenseTint)
-                .padding(Spacing.space12),
-            verticalArrangement = Arrangement.spacedBy(Spacing.space8),
+                .border(1.dp, colors.stateExpense, AppShapes.radius16)
+                .padding(
+                    start = Spacing.space16,
+                    end = Spacing.space16,
+                    top = Spacing.space12,
+                    bottom = Spacing.space4,
+                ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space4),
         ) {
-            Text(
-                text = ocrError,
-                style = AppTheme.type.bodySmall,
-                color = colors.stateExpense,
-            )
-            AppButton(
-                text = stringResource(R.string.action_close),
-                onClick = onDismissOcrError,
-                variant = AppButtonVariant.Ghost,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_alert),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = colors.stateExpense,
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_ocr_error_title),
+                        style = type.bodySmall,
+                        color = colors.stateExpense,
+                    )
+                    Text(
+                        text = ocrError,
+                        style = type.label,
+                        color = colors.stateExpense,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = Spacing.space48, minHeight = Spacing.space48)
+                        .clip(AppShapes.radius12)
+                        .clickable(role = Role.Button, onClick = onDismissOcrError)
+                        .padding(Spacing.space12),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_close),
+                        style = type.bodySmall,
+                        color = colors.stateExpense,
+                    )
+                }
+            }
         }
     }
 }
@@ -799,7 +929,72 @@ private class HomeStatePreviewProvider : PreviewParameterProvider<HomeUiState> {
         HomeUiState(
             selectedMonth = sampleMonth,
             monthLabel = "Desember 2026",
-            content = HomeContentState.Error("Gagal memuat transaksi dari perangkat."),
+            content = HomeContentState.Error("Gagal memuat transaksi bulan ini."),
+        ),
+        HomeUiState(
+            selectedMonth = sampleMonth,
+            monthLabel = "Desember 2026",
+            isScanningReceipt = true,
+            content = HomeContentState.Ready(
+                summary = MonthlySummary(
+                    totalExpense = 2_845_000L,
+                    totalIncome = 8_500_000L,
+                    expenseByCategory = mapOf("Makan" to 1_080_000L, "Belanja" to 571_000L),
+                ),
+                categoryExpenses = listOf(
+                    CategoryExpenseItem("Makan", 1_080_000L),
+                    CategoryExpenseItem("Belanja", 571_000L),
+                ),
+                groups = listOf(
+                    DayTransactionGroup(
+                        date = sampleDate,
+                        label = "19 Des 2026",
+                        items = listOf(
+                            Transaction(
+                                id = 1L,
+                                amount = 28_000L,
+                                type = TransactionType.EXPENSE,
+                                status = TransactionStatus.CONFIRMED,
+                                source = TransactionSource.NOTIFICATION,
+                                merchant = "Kopi Kenangan",
+                                category = "Makan",
+                                occurredAt = 1_797_646_440_000L,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        HomeUiState(
+            selectedMonth = sampleMonth,
+            monthLabel = "Desember 2026",
+            ocrError = "Foto struk gagal dibaca. Coba pilih foto lain atau tambah manual.",
+            content = HomeContentState.Ready(
+                summary = MonthlySummary(
+                    totalExpense = 2_845_000L,
+                    totalIncome = 8_500_000L,
+                    expenseByCategory = mapOf("Makan" to 1_080_000L),
+                ),
+                categoryExpenses = listOf(CategoryExpenseItem("Makan", 1_080_000L)),
+                groups = listOf(
+                    DayTransactionGroup(
+                        date = sampleDate,
+                        label = "19 Des 2026",
+                        items = listOf(
+                            Transaction(
+                                id = 1L,
+                                amount = 28_000L,
+                                type = TransactionType.EXPENSE,
+                                status = TransactionStatus.CONFIRMED,
+                                source = TransactionSource.NOTIFICATION,
+                                merchant = "Kopi Kenangan",
+                                category = "Makan",
+                                occurredAt = 1_797_646_440_000L,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
         ),
     )
 }

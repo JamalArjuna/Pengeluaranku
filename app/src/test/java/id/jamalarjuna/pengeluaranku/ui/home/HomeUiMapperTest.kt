@@ -41,6 +41,8 @@ class HomeUiMapperTest {
             "18 DES 2026",
             formatDateGroupTitle(otherGroup, today) { "HARI INI · $it" },
         )
+        assertEquals("19 Desember 2026", formatFullLocalDate(LocalDate.of(2026, 12, 19)))
+        assertEquals("5 Agustus 2026", formatFullLocalDate(LocalDate.of(2026, 8, 5)))
     }
 
     @Test
