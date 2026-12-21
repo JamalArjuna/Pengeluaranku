@@ -131,6 +131,8 @@ fun TransactionFormScreen(
 
     BackHandler(enabled = !form.isSaving, onBack = onDismiss)
 
+    val isOcrConfirmation = !form.isEditMode && form.source == TransactionSource.OCR
+
     val topBarTitle = when {
         form.isEditMode -> stringResource(R.string.form_title_edit)
         form.source == TransactionSource.OCR -> stringResource(R.string.form_title_ocr)
@@ -159,6 +161,12 @@ fun TransactionFormScreen(
                     .fillMaxWidth()
                     .imePadding(),
             ) {
+                val contentSpacing = if (isOcrConfirmation) Spacing.space12 else Spacing.space16
+                val contentTopPadding = if (isOcrConfirmation && form.infoNotice == null) {
+                    Spacing.space12
+                } else {
+                    Spacing.space16
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -167,16 +175,32 @@ fun TransactionFormScreen(
                         .padding(
                             start = Spacing.space20,
                             end = Spacing.space20,
-                            top = Spacing.space16,
+                            top = contentTopPadding,
                             bottom = Spacing.space24,
                         ),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    val parsedPreview = parsePositiveRupiahInput(form.amountInput)
+                    val isOcrNominalMissing = isOcrConfirmation && parsedPreview == null
+
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.space16),
+                        verticalArrangement = Arrangement.spacedBy(contentSpacing),
                     ) {
-                        if (form.infoNotice != null) {
+                        if (isOcrConfirmation) {
+                            val bannerTitle = form.infoNotice
+                                ?: stringResource(R.string.ocr_banner_auto_title)
+                            val bannerSubtitle = if (form.infoNotice != null) {
+                                stringResource(R.string.ocr_banner_missing_amount_subtitle)
+                            } else {
+                                stringResource(R.string.ocr_banner_auto_subtitle)
+                            }
+                            OcrNoticeBanner(
+                                title = bannerTitle,
+                                subtitle = bannerSubtitle,
+                                isLargeFont = isLargeFont,
+                            )
+                        } else if (form.infoNotice != null) {
                             Text(
                                 text = form.infoNotice,
                                 style = type.bodySmall,
@@ -184,14 +208,24 @@ fun TransactionFormScreen(
                             )
                         }
 
-                        val parsedPreview = parsePositiveRupiahInput(form.amountInput)
                         val amountState = when {
                             form.isSaving -> InputFieldState.Disabled
-                            form.amountError != null -> InputFieldState.Error
+                            form.amountError != null || isOcrNominalMissing -> InputFieldState.Error
                             else -> InputFieldState.Default
+                        }
+                        val amountPlaceholder = if (isOcrNominalMissing) {
+                            stringResource(R.string.ocr_amount_placeholder)
+                        } else {
+                            stringResource(R.string.form_amount_placeholder)
                         }
                         val amountHelper = when {
                             form.amountError != null -> form.amountError
+                            isOcrNominalMissing -> stringResource(R.string.ocr_amount_missing_helper)
+                            parsedPreview != null && isOcrConfirmation && form.infoNotice == null ->
+                                stringResource(
+                                    R.string.ocr_amount_helper_formatted,
+                                    formatDisplayRupiah(parsedPreview),
+                                )
                             parsedPreview != null -> stringResource(
                                 R.string.form_amount_helper_formatted,
                                 formatDisplayRupiah(parsedPreview),
@@ -202,7 +236,7 @@ fun TransactionFormScreen(
                             label = stringResource(R.string.form_amount_label),
                             value = form.amountInput,
                             onValueChange = onAmountChanged,
-                            placeholder = stringResource(R.string.form_amount_placeholder),
+                            placeholder = amountPlaceholder,
                             helperText = amountHelper,
                             state = amountState,
                             keyboardOptions = KeyboardOptions(
@@ -216,32 +250,38 @@ fun TransactionFormScreen(
                                 Text(
                                     text = stringResource(R.string.form_currency_prefix),
                                     style = type.bodyLarge,
-                                    color = if (form.isSaving) colors.textDisabled else colors.textPrimary,
+                                    color = when {
+                                        form.isSaving -> colors.textDisabled
+                                        isOcrNominalMissing -> colors.textSecondary
+                                        else -> colors.textPrimary
+                                    },
                                 )
                             },
                         )
 
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.space4),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.form_type_label),
-                                style = type.label,
-                                color = if (form.isSaving) colors.textDisabled else colors.textSecondary,
-                            )
-                            FlowRow(
+                        if (!isOcrConfirmation) {
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.space8),
-                                verticalArrangement = Arrangement.spacedBy(0.dp),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.space4),
                             ) {
-                                TransactionType.entries.forEach { txType ->
-                                    AppChip(
-                                        label = stringResource(transactionTypeLabelRes(txType)),
-                                        selected = form.type == txType,
-                                        enabled = !form.isSaving,
-                                        onClick = { onTypeSelected(txType) },
-                                    )
+                                Text(
+                                    text = stringResource(R.string.form_type_label),
+                                    style = type.label,
+                                    color = if (form.isSaving) colors.textDisabled else colors.textSecondary,
+                                )
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.space8),
+                                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                                ) {
+                                    TransactionType.entries.forEach { txType ->
+                                        AppChip(
+                                            label = stringResource(transactionTypeLabelRes(txType)),
+                                            selected = form.type == txType,
+                                            enabled = !form.isSaving,
+                                            onClick = { onTypeSelected(txType) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -251,9 +291,19 @@ fun TransactionFormScreen(
                             verticalArrangement = Arrangement.spacedBy(Spacing.space4),
                         ) {
                             Text(
-                                text = stringResource(R.string.form_category_label),
+                                text = stringResource(
+                                    if (isOcrConfirmation) {
+                                        R.string.ocr_category_label
+                                    } else {
+                                        R.string.form_category_label
+                                    },
+                                ),
                                 style = type.label,
-                                color = if (form.isSaving) colors.textDisabled else colors.textSecondary,
+                                color = when {
+                                    form.isSaving -> colors.textDisabled
+                                    isOcrConfirmation -> colors.stateWarningDark
+                                    else -> colors.textSecondary
+                                },
                             )
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -271,12 +321,19 @@ fun TransactionFormScreen(
                             }
                         }
 
+                        val merchantHelper = when {
+                            isOcrConfirmation && form.infoNotice == null && form.merchant.isNotBlank() ->
+                                stringResource(R.string.ocr_merchant_helper_auto)
+                            isOcrConfirmation ->
+                                stringResource(R.string.ocr_merchant_helper_optional)
+                            else -> stringResource(R.string.form_merchant_helper)
+                        }
                         AppInputField(
                             label = stringResource(R.string.form_merchant_label),
                             value = form.merchant,
                             onValueChange = onMerchantChanged,
                             placeholder = stringResource(R.string.form_merchant_placeholder),
-                            helperText = stringResource(R.string.form_merchant_helper),
+                            helperText = merchantHelper,
                             state = if (form.isSaving) InputFieldState.Disabled else InputFieldState.Default,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(
@@ -284,7 +341,13 @@ fun TransactionFormScreen(
                             ),
                         )
 
+                        val dateLabel = if (isOcrConfirmation && form.infoNotice != null && form.date != null) {
+                            stringResource(R.string.ocr_date_label_detected)
+                        } else {
+                            stringResource(R.string.form_date_label)
+                        }
                         FormDateField(
+                            label = dateLabel,
                             date = form.date,
                             dateError = form.dateError,
                             enabled = !form.isSaving,
@@ -308,11 +371,12 @@ fun TransactionFormScreen(
                             form.isEditMode -> stringResource(R.string.form_action_save_edit)
                             else -> stringResource(R.string.form_action_save)
                         }
+                        val saveEnabled = !form.isSaving && !isOcrNominalMissing
                         AppButton(
                             text = saveLabel,
                             onClick = onSaveClick,
                             variant = AppButtonVariant.Primary,
-                            enabled = !form.isSaving,
+                            enabled = saveEnabled,
                             modifier = Modifier.fillMaxWidth(),
                         )
 
@@ -410,6 +474,7 @@ fun TransactionFormScreen(
 
 @Composable
 private fun FormDateField(
+    label: String,
     date: LocalDate?,
     dateError: String?,
     enabled: Boolean,
@@ -456,7 +521,7 @@ private fun FormDateField(
         verticalArrangement = Arrangement.spacedBy(Spacing.space8),
     ) {
         Text(
-            text = stringResource(R.string.form_date_label),
+            text = label,
             style = type.label,
             color = labelColor,
         )
@@ -537,6 +602,49 @@ private fun FormDateField(
                 text = dateError,
                 style = type.label,
                 color = colors.stateExpense,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OcrNoticeBanner(
+    title: String,
+    subtitle: String,
+    isLargeFont: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    val type = AppTheme.type
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(AppShapes.radius16)
+            .background(colors.stateWarningTint)
+            .border(1.dp, colors.stateWarningBorder, AppShapes.radius16)
+            .padding(horizontal = Spacing.space16, vertical = Spacing.space12),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_alert),
+            contentDescription = stringResource(R.string.cd_ocr_notice_alert),
+            tint = colors.stateWarningDark,
+            modifier = Modifier.size(24.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+        ) {
+            Text(
+                text = title,
+                style = if (isLargeFont) type.bodySmall else type.bodyLarge,
+                color = colors.stateWarningDark,
+            )
+            Text(
+                text = subtitle,
+                style = type.label,
+                color = colors.stateWarningDark,
             )
         }
     }
@@ -645,6 +753,45 @@ private class ManualFormPreviewProvider : PreviewParameterProvider<FormPreviewCa
     )
 }
 
+private class OcrFormPreviewProvider : PreviewParameterProvider<FormPreviewCase> {
+    override val values = sequenceOf(
+        FormPreviewCase(
+            name = "OCR Konfirmasi Struk",
+            form = TransactionFormState(
+                source = TransactionSource.OCR,
+                amountInput = "68500",
+                type = TransactionType.EXPENSE,
+                category = "Belanja",
+                merchant = "Indomaret Kemang",
+                date = LocalDate.of(2026, 12, 19),
+            ),
+        ),
+        FormPreviewCase(
+            name = "OCR Nominal Kosong",
+            form = TransactionFormState(
+                source = TransactionSource.OCR,
+                amountInput = "",
+                type = TransactionType.EXPENSE,
+                category = "Lainnya",
+                merchant = "Warung Kopi Tuku",
+                date = LocalDate.of(2026, 12, 19),
+                infoNotice = "Total tidak terbaca. Isi nominalnya di bawah.",
+            ),
+        ),
+        FormPreviewCase(
+            name = "OCR Teks Struk Panjang",
+            form = TransactionFormState(
+                source = TransactionSource.OCR,
+                amountInput = "142500",
+                type = TransactionType.EXPENSE,
+                category = "Belanja",
+                merchant = "PT SUMBER ALFARIA TRIJAYA TBK KEMANG RAYA JAKARTA SELATAN 12730",
+                date = LocalDate.of(2026, 12, 19),
+            ),
+        ),
+    )
+}
+
 @Preview(name = "Form Manual Light", showBackground = true, widthDp = 360, heightDp = 800)
 @Preview(
     name = "Form Manual Dark",
@@ -657,6 +804,36 @@ private class ManualFormPreviewProvider : PreviewParameterProvider<FormPreviewCa
 @Composable
 private fun TransactionFormScreenPreview(
     @PreviewParameter(ManualFormPreviewProvider::class) sample: FormPreviewCase,
+) {
+    AppTheme {
+        TransactionFormScreen(
+            form = sample.form,
+            onAmountChanged = {},
+            onTypeSelected = {},
+            onCategorySelected = {},
+            onMerchantChanged = {},
+            onDateSelected = {},
+            onSaveClick = {},
+            onDeleteClick = {},
+            onConfirmDelete = {},
+            onDismissDelete = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@Preview(name = "OCR Confirmation Light", showBackground = true, widthDp = 360, heightDp = 800)
+@Preview(
+    name = "OCR Confirmation Dark",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 800,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Preview(name = "OCR Confirmation 1.3x", showBackground = true, widthDp = 360, heightDp = 800, fontScale = 1.3f)
+@Composable
+private fun OcrConfirmationScreenPreview(
+    @PreviewParameter(OcrFormPreviewProvider::class) sample: FormPreviewCase,
 ) {
     AppTheme {
         TransactionFormScreen(

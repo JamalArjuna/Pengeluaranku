@@ -72,6 +72,18 @@
     <string name="form_delete_dialog_title">Hapus transaksi?</string>
     <string name="form_delete_dialog_message">Transaksi ini akan dihapus dari catatan.</string>
 
+    <!-- Layar Konfirmasi Struk (OCR) -->
+    <string name="ocr_banner_auto_title">Terbaca otomatis dari struk</string>
+    <string name="ocr_banner_auto_subtitle">Foto struk tidak disimpan aplikasi. Periksa kolom di bawah sebelum menyimpan.</string>
+    <string name="ocr_banner_missing_amount_subtitle">Foto beresolusi rendah atau total terpotong. Pengeluaranku tidak menebak nominal.</string>
+    <string name="ocr_amount_placeholder">&#8230;</string>
+    <string name="ocr_amount_helper_formatted">%1$s · Terbaca dari baris TOTAL</string>
+    <string name="ocr_amount_missing_helper">Nominal wajib lebih dari 0 untuk menyimpan transaksi</string>
+    <string name="ocr_category_label">Kategori · Pastikan sesuai</string>
+    <string name="ocr_merchant_helper_auto">Terbaca otomatis dari tajuk struk</string>
+    <string name="ocr_merchant_helper_optional">Opsional, bisa diisi nama toko dari struk</string>
+    <string name="ocr_date_label_detected">Tanggal (terbaca dari struk)</string>
+
     <!-- Aksesibilitas / contentDescription -->
     <string name="cd_back">Kembali</string>
     <string name="cd_close">Tutup</string>
@@ -82,6 +94,7 @@
     <string name="cd_pending_alert">Peringatan antrean perlu dicek</string>
     <string name="cd_error_alert">Peringatan gagal memuat</string>
     <string name="cd_ocr_scanning">Sedang memindai struk</string>
+    <string name="cd_ocr_notice_alert">Informasi pembacaan struk OCR</string>
     <string name="cd_form_submit_error">Peringatan gagal menyimpan</string>
     <string name="cd_form_date_selected">Tanggal transaksi: %1$s. Ketuk untuk mengubah.</string>
     <string name="cd_form_date_unset">Tanggal transaksi belum dipilih. Ketuk untuk memilih.</string>
