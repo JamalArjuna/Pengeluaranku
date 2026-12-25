@@ -142,7 +142,7 @@ class PendingQueueUiTest {
         composeRule.onNodeWithText("Perlu dicek").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Kembali").assertIsDisplayed()
         composeRule.onNodeWithText("Warung Contoh").assertIsDisplayed()
-        composeRule.onNodeWithText("-Rp25.000").assertIsDisplayed()
+        composeRule.onNodeWithText("-Rp 25.000").assertIsDisplayed()
         composeRule.onNodeWithText("Mungkin dobel", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Teks asli").assertIsDisplayed()
 

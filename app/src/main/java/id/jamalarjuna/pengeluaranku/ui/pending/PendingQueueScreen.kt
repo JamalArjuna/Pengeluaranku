@@ -1,7 +1,10 @@
 package id.jamalarjuna.pengeluaranku.ui.pending
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,38 +16,65 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import id.jamalarjuna.pengeluaranku.R
 import id.jamalarjuna.pengeluaranku.domain.model.Transaction
+import id.jamalarjuna.pengeluaranku.domain.model.TransactionSource
+import id.jamalarjuna.pengeluaranku.domain.model.TransactionStatus
 import id.jamalarjuna.pengeluaranku.domain.model.TransactionType
-import id.jamalarjuna.pengeluaranku.ui.format.formatSignedRupiah
-import id.jamalarjuna.pengeluaranku.ui.format.transactionTypeLabel
+import id.jamalarjuna.pengeluaranku.ui.components.AppButton
+import id.jamalarjuna.pengeluaranku.ui.components.AppButtonVariant
+import id.jamalarjuna.pengeluaranku.ui.components.AppStatusBarEffect
+import id.jamalarjuna.pengeluaranku.ui.components.AppStatusBarStyle
+import id.jamalarjuna.pengeluaranku.ui.components.RupiahAmountText
+import id.jamalarjuna.pengeluaranku.ui.components.RupiahSignMode
+import id.jamalarjuna.pengeluaranku.ui.components.SubScreenNavigationIcon
+import id.jamalarjuna.pengeluaranku.ui.components.SubScreenTopBar
+import id.jamalarjuna.pengeluaranku.ui.theme.AppShapes
+import id.jamalarjuna.pengeluaranku.ui.theme.AppTheme
+import id.jamalarjuna.pengeluaranku.ui.theme.Spacing
+
+@Composable
+fun PendingQueueRoute(
+    viewModel: PendingViewModel,
+    onEdit: (Transaction) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    PendingQueueScreen(
+        uiState = uiState,
+        onConfirm = viewModel::confirm,
+        onEdit = onEdit,
+        onDiscard = viewModel::discard,
+        onRetry = viewModel::retry,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
 
 @Composable
 fun PendingQueueScreen(
@@ -56,34 +86,41 @@ fun PendingQueueScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = AppTheme.colors
+    val fontScale = LocalDensity.current.fontScale
+    val isLargeFont = fontScale >= 1.5f
+    val wrapActions = fontScale >= 1.25f
+
+    AppStatusBarEffect(
+        style = if (isSystemInDarkTheme()) AppStatusBarStyle.Dark else AppStatusBarStyle.Light,
+    )
+
     BackHandler(onBack = onBack)
-    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.bgBase,
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            PendingTopBar(
-                title = "Perlu dicek",
-                onBack = onBack,
+            SubScreenTopBar(
+                title = stringResource(R.string.pending_title),
+                navigationIcon = SubScreenNavigationIcon.Back,
+                onNavigationClick = onBack,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             if (uiState.actionError != null) {
-                Text(
-                    text = uiState.actionError,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                PendingActionErrorBanner(
+                    message = uiState.actionError,
+                    modifier = Modifier.padding(
+                        start = Spacing.space20,
+                        end = Spacing.space20,
+                        top = Spacing.space12,
+                    ),
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
 
             when (val content = uiState.content) {
@@ -98,21 +135,27 @@ fun PendingQueueScreen(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 24.dp),
+                            contentPadding = PaddingValues(
+                                start = Spacing.space20,
+                                end = Spacing.space20,
+                                top = Spacing.space16,
+                                bottom = Spacing.space24,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.space16),
                         ) {
                             items(
                                 items = content.items,
                                 key = { it.transaction.id },
                             ) { item ->
-                                PendingTransactionRow(
+                                PendingReviewCard(
                                     item = item,
                                     isBusy = item.transaction.id in uiState.busyIds,
                                     isLargeFont = isLargeFont,
+                                    wrapActions = wrapActions,
                                     onConfirm = { onConfirm(item.transaction) },
                                     onEdit = { onEdit(item.transaction) },
                                     onDiscard = { onDiscard(item.transaction) },
                                 )
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
                     }
@@ -123,58 +166,128 @@ fun PendingQueueScreen(
 }
 
 @Composable
-private fun PendingTopBar(
-    title: String,
-    onBack: () -> Unit,
+private fun PendingActionErrorBanner(
+    message: String,
+    modifier: Modifier = Modifier,
 ) {
+    val colors = AppTheme.colors
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .clip(AppShapes.radius16)
+            .background(colors.stateExpenseTint)
+            .border(1.dp, colors.stateExpense, AppShapes.radius16)
+            .padding(horizontal = Spacing.space16, vertical = Spacing.space12),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier
-                .widthIn(min = 48.dp)
-                .heightIn(min = 48.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_back),
-                contentDescription = "Kembali",
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
+        Icon(
+            painter = painterResource(R.drawable.ic_alert),
+            contentDescription = stringResource(R.string.cd_pending_action_error),
+            tint = colors.stateExpense,
+            modifier = Modifier.size(24.dp),
+        )
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 16.dp)
-                .semantics { heading() },
+            text = message,
+            style = AppTheme.type.bodySmall,
+            color = colors.stateExpense,
+            modifier = Modifier.weight(1f),
         )
     }
 }
 
 @Composable
-private fun PendingLoadingState() {
-    Box(
-        modifier = Modifier
+private fun PendingLoadingState(
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        contentAlignment = Alignment.Center,
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.space20, vertical = Spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space16),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        repeat(2) {
+            PendingSkeletonCard()
+        }
+        Text(
+            text = stringResource(R.string.pending_loading),
+            style = AppTheme.type.label,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun PendingSkeletonCard(
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(AppShapes.radius24)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, AppShapes.radius24)
+            .padding(Spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space12),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
         ) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-            Text(
-                text = "Memuat antrean...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.space8),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.62f)
+                        .height(18.dp)
+                        .clip(AppShapes.radius8)
+                        .background(colors.bgSubtle),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.75f)
+                        .height(12.dp)
+                        .clip(AppShapes.radius8)
+                        .background(colors.bgSubtle),
+                )
+            }
+            Spacer(modifier = Modifier.width(Spacing.space12))
+            Box(
+                modifier = Modifier
+                    .width(76.dp)
+                    .height(18.dp)
+                    .clip(AppShapes.radius8)
+                    .background(colors.bgSubtle),
             )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .clip(AppShapes.radius12)
+                .background(colors.bgSubtle),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.space8),
+        ) {
+            repeat(3) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(AppShapes.radius16)
+                        .background(colors.bgSubtle),
+                )
+            }
         }
     }
 }
@@ -183,218 +296,516 @@ private fun PendingLoadingState() {
 private fun PendingErrorState(
     message: String,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val colors = AppTheme.colors
+    val type = AppTheme.type
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.Start,
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.space20),
     ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onRetry,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.heightIn(min = 48.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AppShapes.radius24)
+                .background(colors.bgSurface)
+                .border(1.dp, colors.borderSubtle, AppShapes.radius24)
+                .padding(horizontal = Spacing.space20, vertical = Spacing.space24),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space16),
         ) {
-            Text(text = "Coba lagi")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(AppShapes.radius12)
+                        .background(colors.stateExpenseTint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_alert),
+                        contentDescription = stringResource(R.string.cd_error_alert),
+                        tint = colors.stateExpense,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+                ) {
+                    Text(
+                        text = message,
+                        style = type.titleMedium,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.home_error_sublabel),
+                        style = type.label,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.pending_error_desc),
+                style = type.bodySmall,
+                color = colors.textSecondary,
+            )
+            AppButton(
+                text = stringResource(R.string.action_retry),
+                onClick = onRetry,
+                variant = AppButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
 @Composable
-private fun PendingEmptyState(onBack: () -> Unit) {
+private fun PendingEmptyState(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    val type = AppTheme.type
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.Start,
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.space20),
     ) {
-        Text(
-            text = "Semua transaksi sudah dicek.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onBack,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.heightIn(min = 48.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AppShapes.radius24)
+                .background(colors.bgSurface)
+                .border(1.dp, colors.borderSubtle, AppShapes.radius24)
+                .padding(horizontal = Spacing.space20, vertical = Spacing.space24),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space16),
         ) {
-            Text(text = "Kembali ke Beranda")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(AppShapes.radius12)
+                        .background(colors.stateIncomeTint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = stringResource(R.string.cd_pending_empty_done),
+                        tint = colors.stateIncome,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+                ) {
+                    Text(
+                        text = stringResource(R.string.pending_empty_title),
+                        style = type.titleMedium,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.pending_empty_sublabel),
+                        style = type.label,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.pending_empty_desc),
+                style = type.bodySmall,
+                color = colors.textSecondary,
+            )
+            AppButton(
+                text = stringResource(R.string.pending_empty_back_home),
+                onClick = onBack,
+                variant = AppButtonVariant.Secondary,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PendingTransactionRow(
+private fun PendingReviewCard(
     item: PendingItemUi,
     isBusy: Boolean,
     isLargeFont: Boolean,
+    wrapActions: Boolean,
     onConfirm: () -> Unit,
     onEdit: () -> Unit,
     onDiscard: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val colors = AppTheme.colors
+    val type = AppTheme.type
     val tx = item.transaction
     val title = tx.merchant?.takeIf { it.isNotBlank() } ?: tx.category
-    val metadata = "${item.sourceLabel} · ${transactionTypeLabel(tx.type)} · ${item.occurredAtLabel}"
+    val metadata = stringResource(
+        R.string.pending_meta_pattern,
+        item.sourceLabel,
+        stringResource(pendingTransactionTypeLabelRes(tx.type)),
+        item.occurredAtLabel,
+    )
     val amountValue = tx.amount
-    val amountText = if (amountValue != null && amountValue > 0L) {
-        formatSignedRupiah(amountValue, tx.type)
-    } else {
-        "Nominal kosong"
-    }
-    val amountColor = if (amountValue == null || amountValue <= 0L) {
-        MaterialTheme.colorScheme.error
+    val hasValidAmount = amountValue != null && amountValue > 0L
+    val amountColor = if (!hasValidAmount) {
+        colors.stateExpense
     } else {
         when (tx.type) {
-            TransactionType.EXPENSE -> MaterialTheme.colorScheme.error
-            TransactionType.INCOME -> MaterialTheme.colorScheme.primary
-            TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurfaceVariant
+            TransactionType.EXPENSE -> colors.stateExpense
+            TransactionType.INCOME -> colors.stateIncome
+            TransactionType.TRANSFER -> colors.textSecondary
         }
     }
+    val signMode = when (tx.type) {
+        TransactionType.EXPENSE -> RupiahSignMode.ExpenseNegative
+        TransactionType.INCOME -> RupiahSignMode.IncomePositive
+        TransactionType.TRANSFER -> RupiahSignMode.Plain
+    }
+    val cardSpacing = if (isLargeFont) Spacing.space8 else Spacing.space12
+    val innerBoxVerticalPadding = if (isLargeFont) Spacing.space8 else Spacing.space12
+    val compactButtonPadding = PaddingValues(horizontal = Spacing.space12, vertical = Spacing.space12)
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .clip(AppShapes.radius24)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, AppShapes.radius24)
+            .padding(Spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(cardSpacing),
     ) {
         if (isLargeFont) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = metadata,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = amountText,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = amountColor,
-                textAlign = TextAlign.End,
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-            )
+                verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+            ) {
+                Text(
+                    text = title,
+                    style = type.bodyLarge,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = metadata,
+                    style = type.label,
+                    color = colors.textSecondary,
+                )
+                if (hasValidAmount) {
+                    RupiahAmountText(
+                        amount = amountValue,
+                        signMode = signMode,
+                        style = type.bodyLarge,
+                        color = amountColor,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.pending_amount_empty),
+                        style = type.bodyLarge,
+                        color = amountColor,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space8),
                 verticalAlignment = Alignment.Top,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+                ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        style = type.bodyLarge,
+                        color = colors.textPrimary,
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = metadata,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = type.label,
+                        color = colors.textSecondary,
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = amountText,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFeatureSettings = "tnum",
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = amountColor,
-                    textAlign = TextAlign.End,
-                )
+                if (hasValidAmount) {
+                    RupiahAmountText(
+                        amount = amountValue,
+                        signMode = signMode,
+                        style = type.bodyLarge,
+                        color = amountColor,
+                        textAlign = TextAlign.End,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.pending_amount_empty),
+                        style = type.bodyLarge,
+                        color = amountColor,
+                        textAlign = TextAlign.End,
+                    )
+                }
             }
         }
 
         if (item.isPossibleDuplicate) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Mungkin dobel: nominal dan jenis sama dalam 10 menit dari sumber lain.",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.tertiary,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(AppShapes.radius12)
+                    .background(colors.stateWarningTint)
+                    .border(1.dp, colors.stateWarningBorder, AppShapes.radius12)
+                    .padding(horizontal = Spacing.space12, vertical = innerBoxVerticalPadding),
+            ) {
+                Text(
+                    text = stringResource(R.string.pending_possible_duplicate),
+                    style = type.label,
+                    color = colors.stateWarningDark,
+                )
+            }
         }
 
         if (tx.type == TransactionType.TRANSFER) {
-            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Pindah dana tidak dihitung ke total keluar atau masuk.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(R.string.pending_transfer_note),
+                style = type.label,
+                color = colors.textSecondary,
             )
         }
 
         val rawText = tx.rawText
         if (!rawText.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Teks asli",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = rawText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(AppShapes.radius12)
+                    .background(colors.bgSubtle)
+                    .padding(horizontal = Spacing.space12, vertical = innerBoxVerticalPadding),
+                verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (item.isPossibleDuplicate) {
+                            R.string.pending_raw_text_label_short
+                        } else {
+                            R.string.pending_raw_text_label
+                        },
+                    ),
+                    style = type.label,
+                    color = colors.textSecondary,
+                )
+                Text(
+                    text = rawText,
+                    style = if (isLargeFont) type.label else type.bodySmall,
+                    color = colors.textPrimary,
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (item.canQuickConfirm) {
-                Button(
-                    onClick = onConfirm,
-                    enabled = !isBusy,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(text = "Simpan")
+        if (wrapActions) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space8),
+                verticalArrangement = Arrangement.spacedBy(Spacing.space8),
+            ) {
+                if (item.canQuickConfirm) {
+                    AppButton(
+                        text = stringResource(R.string.pending_action_confirm),
+                        onClick = onConfirm,
+                        variant = AppButtonVariant.Primary,
+                        enabled = !isBusy,
+                        contentPadding = compactButtonPadding,
+                    )
                 }
+                AppButton(
+                    text = stringResource(R.string.pending_action_edit),
+                    onClick = onEdit,
+                    variant = AppButtonVariant.Secondary,
+                    enabled = !isBusy,
+                    contentPadding = compactButtonPadding,
+                )
+                AppButton(
+                    text = stringResource(R.string.pending_action_discard),
+                    onClick = onDiscard,
+                    variant = AppButtonVariant.Destructive,
+                    enabled = !isBusy,
+                    contentPadding = compactButtonPadding,
+                )
             }
-            OutlinedButton(
-                onClick = onEdit,
-                enabled = !isBusy,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.heightIn(min = 48.dp),
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space8),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = "Ubah")
-            }
-            OutlinedButton(
-                onClick = onDiscard,
-                enabled = !isBusy,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(text = "Buang")
+                if (item.canQuickConfirm) {
+                    AppButton(
+                        text = stringResource(R.string.pending_action_confirm),
+                        onClick = onConfirm,
+                        variant = AppButtonVariant.Primary,
+                        enabled = !isBusy,
+                        contentPadding = compactButtonPadding,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                AppButton(
+                    text = stringResource(R.string.pending_action_edit),
+                    onClick = onEdit,
+                    variant = AppButtonVariant.Secondary,
+                    enabled = !isBusy,
+                    contentPadding = compactButtonPadding,
+                    modifier = Modifier.weight(1f),
+                )
+                AppButton(
+                    text = stringResource(R.string.pending_action_discard),
+                    onClick = onDiscard,
+                    variant = AppButtonVariant.Destructive,
+                    enabled = !isBusy,
+                    contentPadding = compactButtonPadding,
+                    modifier = if (item.canQuickConfirm) Modifier else Modifier.weight(1f),
+                )
             }
         }
+    }
+}
+
+private fun pendingTransactionTypeLabelRes(type: TransactionType): Int = when (type) {
+    TransactionType.EXPENSE -> R.string.form_type_expense
+    TransactionType.INCOME -> R.string.form_type_income
+    TransactionType.TRANSFER -> R.string.form_type_transfer
+}
+
+private data class PendingPreviewCase(
+    val name: String,
+    val state: PendingUiState,
+)
+
+private class PendingQueuePreviewProvider : PreviewParameterProvider<PendingPreviewCase> {
+    override val values = sequenceOf(
+        PendingPreviewCase(
+            name = "Antrean Berisi",
+            state = PendingUiState(
+                content = PendingContentState.Ready(
+                    items = listOf(
+                        PendingItemUi(
+                            transaction = Transaction(
+                                id = 1L,
+                                amount = 42_500L,
+                                type = TransactionType.EXPENSE,
+                                status = TransactionStatus.PENDING,
+                                source = TransactionSource.NOTIFICATION,
+                                merchant = "Kopi Kenangan Kemang",
+                                category = "Makan",
+                                occurredAt = 1_797_646_440_000L,
+                                rawText = "\"Pembayaran QRIS Rp42.500 di KOPI KENANGAN KEMANG berhasil menggunakan GoPay.\"",
+                            ),
+                            sourceLabel = "GoPay",
+                            occurredAtLabel = "19 Des 2026, 09:14",
+                            isPossibleDuplicate = false,
+                        ),
+                        PendingItemUi(
+                            transaction = Transaction(
+                                id = 2L,
+                                amount = 68_500L,
+                                type = TransactionType.EXPENSE,
+                                status = TransactionStatus.PENDING,
+                                source = TransactionSource.NOTIFICATION,
+                                merchant = "Indomaret Kemang",
+                                category = "Belanja",
+                                occurredAt = 1_797_644_400_000L,
+                                rawText = "\"Transaksi QRIS Rp68.500 ke INDOMARET KEMANG berhasil.\"",
+                                duplicateOfId = 99L,
+                            ),
+                            sourceLabel = "BCA mobile",
+                            occurredAtLabel = "19 Des 2026, 08:40",
+                            isPossibleDuplicate = true,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        PendingPreviewCase(
+            name = "Antrean Kosong",
+            state = PendingUiState(
+                content = PendingContentState.Ready(emptyList()),
+            ),
+        ),
+        PendingPreviewCase(
+            name = "Memuat Antrean",
+            state = PendingUiState(
+                content = PendingContentState.Loading,
+            ),
+        ),
+        PendingPreviewCase(
+            name = "Gagal Memuat",
+            state = PendingUiState(
+                content = PendingContentState.Error("Gagal memuat antrean perlu dicek."),
+            ),
+        ),
+        PendingPreviewCase(
+            name = "Error Aksi dan Nominal Kosong",
+            state = PendingUiState(
+                actionError = "Gagal menyimpan transaksi. Coba lagi.",
+                content = PendingContentState.Ready(
+                    items = listOf(
+                        PendingItemUi(
+                            transaction = Transaction(
+                                id = 3L,
+                                amount = null,
+                                type = TransactionType.TRANSFER,
+                                status = TransactionStatus.PENDING,
+                                source = TransactionSource.NOTIFICATION,
+                                merchant = "Top up GoPay",
+                                category = "Lainnya",
+                                occurredAt = 1_797_648_000_000L,
+                                rawText = "Transfer berhasil ke GoPay.",
+                            ),
+                            sourceLabel = "Livin' by Mandiri",
+                            occurredAtLabel = "19 Des 2026, 10:00",
+                            isPossibleDuplicate = false,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+}
+
+@Preview(name = "Perlu Dicek Light", showBackground = true, widthDp = 360, heightDp = 800)
+@Preview(
+    name = "Perlu Dicek Dark",
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 800,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Preview(name = "Perlu Dicek 1.3x", showBackground = true, widthDp = 360, heightDp = 800, fontScale = 1.3f)
+@Composable
+private fun PendingQueueScreenPreview(
+    @PreviewParameter(PendingQueuePreviewProvider::class) sample: PendingPreviewCase,
+) {
+    AppTheme {
+        PendingQueueScreen(
+            uiState = sample.state,
+            onConfirm = {},
+            onEdit = {},
+            onDiscard = {},
+            onRetry = {},
+            onBack = {},
+        )
     }
 }

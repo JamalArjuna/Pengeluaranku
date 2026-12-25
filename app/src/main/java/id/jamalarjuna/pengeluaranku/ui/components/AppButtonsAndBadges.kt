@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
@@ -73,6 +74,7 @@ fun AppButton(
     enabled: Boolean = true,
     @DrawableRes leadingIconRes: Int? = null,
     forcedPressed: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.space20, vertical = Spacing.space12),
 ) {
     val colors = AppTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -126,7 +128,7 @@ fun AppButton(
         border = borderStroke,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.space20, vertical = Spacing.space12),
+            modifier = Modifier.padding(contentPadding),
             horizontalArrangement = Arrangement.spacedBy(Spacing.space8, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {

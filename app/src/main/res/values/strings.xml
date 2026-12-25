@@ -84,6 +84,24 @@
     <string name="ocr_merchant_helper_optional">Opsional, bisa diisi nama toko dari struk</string>
     <string name="ocr_date_label_detected">Tanggal (terbaca dari struk)</string>
 
+    <!-- Layar Perlu Dicek (Antrean Pending) -->
+    <string name="pending_title">Perlu dicek</string>
+    <string name="pending_loading">Memuat antrean&#8230;</string>
+    <string name="pending_empty_title">Semua transaksi sudah dicek.</string>
+    <string name="pending_empty_sublabel">Antrean deteksi notifikasi bersih</string>
+    <string name="pending_empty_desc">Transaksi baru dari notifikasi aplikasi sumber yang aktif akan muncul di sini untuk ditinjau sebelum masuk ringkasan.</string>
+    <string name="pending_empty_back_home">Kembali ke Beranda</string>
+    <string name="pending_error_desc">Terjadi kendala saat membaca antrean transaksi dari penyimpanan perangkat. Coba muat ulang untuk melihat daftar perlu dicek.</string>
+    <string name="pending_amount_empty">Nominal kosong</string>
+    <string name="pending_possible_duplicate">Mungkin dobel: nominal dan jenis sama dalam 10 menit dari sumber lain.</string>
+    <string name="pending_transfer_note">Pindah dana tidak dihitung ke total keluar atau masuk.</string>
+    <string name="pending_raw_text_label">Teks asli (dihapus setelah dikonfirmasi)</string>
+    <string name="pending_raw_text_label_short">Teks asli</string>
+    <string name="pending_action_confirm">Simpan</string>
+    <string name="pending_action_edit">Ubah</string>
+    <string name="pending_action_discard">Buang</string>
+    <string name="pending_meta_pattern">%1$s · %2$s · %3$s</string>
+
     <!-- Aksesibilitas / contentDescription -->
     <string name="cd_back">Kembali</string>
     <string name="cd_close">Tutup</string>
@@ -92,6 +110,8 @@
     <string name="cd_settings">Pengaturan</string>
     <string name="cd_add_transaction">Tambah transaksi</string>
     <string name="cd_pending_alert">Peringatan antrean perlu dicek</string>
+    <string name="cd_pending_empty_done">Antrean bersih</string>
+    <string name="cd_pending_action_error">Peringatan gagal memproses antrean</string>
     <string name="cd_error_alert">Peringatan gagal memuat</string>
     <string name="cd_ocr_scanning">Sedang memindai struk</string>
     <string name="cd_ocr_notice_alert">Informasi pembacaan struk OCR</string>
