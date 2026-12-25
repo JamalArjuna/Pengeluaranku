@@ -102,6 +102,45 @@
     <string name="pending_action_discard">Buang</string>
     <string name="pending_meta_pattern">%1$s · %2$s · %3$s</string>
 
+    <!-- Layar Pengaturan -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_listener_section_title">Akses notifikasi</string>
+    <string name="settings_listener_status_disconnected">Izin aktif, belum terhubung</string>
+    <string name="settings_listener_desc_connected">Pendengar notifikasi terhubung dan membaca aplikasi yang dicentang.</string>
+    <string name="settings_listener_desc_disconnected">Sistem menghentikan pendengar sementara. Ketuk Hubungkan ulang atau cek pengaturan baterai.</string>
+    <string name="settings_listener_desc_denied">Izin Akses Notifikasi belum diberikan. Aktifkan izin agar transaksi bank dan e-wallet terdeteksi otomatis.</string>
+    <string name="settings_action_manage_permission">Atur izin notifikasi</string>
+    <string name="settings_action_enable_permission">Aktifkan akses notifikasi</string>
+    <string name="settings_action_rebind">Hubungkan ulang</string>
+    <string name="settings_action_fix_permission">Perbaiki izin</string>
+    <string name="settings_privacy_title">Privasi lokal · Tanpa izin internet</string>
+    <string name="settings_privacy_body">Pengeluaranku membaca notifikasi dari aplikasi yang kamu pilih untuk mencatat transaksi. Datanya disimpan di HP ini dan tidak dikirim ke mana pun.</string>
+    <string name="settings_sources_title">Aplikasi sumber</string>
+    <string name="settings_sources_selected_count">%1$d dipilih</string>
+    <string name="settings_search_placeholder">Cari aplikasi&#8230;</string>
+    <string name="settings_search_clear">Hapus pencarian</string>
+    <string name="settings_sources_loading">Memuat daftar aplikasi&#8230;</string>
+    <string name="settings_sources_error_sublabel">Data transaksi lokal tetap aman</string>
+    <string name="settings_sources_error_desc">Coba muat ulang untuk menampilkan aplikasi sumber notifikasi.</string>
+    <string name="settings_sources_empty_search">Tidak ada aplikasi yang cocok dengan pencarian.</string>
+    <string name="settings_sources_empty_no_apps">Tidak ada aplikasi terpasang yang terdeteksi.</string>
+    <string name="settings_source_mode_debug">khusus build debug</string>
+    <string name="settings_source_mode_dedicated">parser khusus</string>
+    <string name="settings_source_mode_generic">parser umum</string>
+    <string name="settings_source_meta_pattern">%1$s · %2$s</string>
+
+    <!-- Layar Akses Notifikasi -->
+    <string name="perm_info_title">Akses notifikasi</string>
+    <string name="perm_info_intro">Pengeluaranku membaca notifikasi dari aplikasi yang kamu pilih untuk mencatat transaksi. Datanya disimpan di HP ini dan tidak dikirim ke mana pun.</string>
+    <string name="perm_info_read_title">Yang dibaca</string>
+    <string name="perm_info_read_body">Judul dan isi notifikasi hanya dari aplikasi yang kamu centang di Pengaturan. Notifikasi aplikasi lain dilewati tanpa dibaca.</string>
+    <string name="perm_info_storage_privacy_title">Yang disimpan &amp; Privasi</string>
+    <string name="perm_info_storage_privacy_body">Nominal, jenis, waktu, sumber, dan teks asli sementara selama Perlu dicek. APK tidak punya izin internet dan tidak mencadangkan ke cloud.</string>
+    <string name="perm_info_restricted_title">Jika izin terkunci di Android 13+</string>
+    <string name="perm_info_restricted_body">Untuk pemasangan di luar Play Store, buka Info Aplikasi &gt; menu titik tiga &gt; Izinkan setelan terbatas, lalu kembali ke Akses Notifikasi.</string>
+    <string name="perm_info_action_open_notification_settings">Buka Akses Notifikasi</string>
+    <string name="perm_info_action_open_app_info">Buka Info Aplikasi</string>
+
     <!-- Aksesibilitas / contentDescription -->
     <string name="cd_back">Kembali</string>
     <string name="cd_close">Tutup</string>
@@ -112,6 +151,8 @@
     <string name="cd_pending_alert">Peringatan antrean perlu dicek</string>
     <string name="cd_pending_empty_done">Antrean bersih</string>
     <string name="cd_pending_action_error">Peringatan gagal memproses antrean</string>
+    <string name="cd_settings_error_alert">Peringatan gagal memuat aplikasi</string>
+    <string name="cd_settings_toggle_error">Peringatan gagal menyimpan pilihan aplikasi</string>
     <string name="cd_error_alert">Peringatan gagal memuat</string>
     <string name="cd_ocr_scanning">Sedang memindai struk</string>
     <string name="cd_ocr_notice_alert">Informasi pembacaan struk OCR</string>

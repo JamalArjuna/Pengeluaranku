@@ -2,6 +2,7 @@ package id.jamalarjuna.pengeluaranku.ui.components
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -20,14 +21,18 @@ enum class RupiahSignMode {
 }
 
 private val INDONESIAN_LOCALE: Locale = Locale.forLanguageTag("id-ID")
+private val INTEGER_FORMATTER: ThreadLocal<NumberFormat> = ThreadLocal.withInitial {
+    NumberFormat.getIntegerInstance(INDONESIAN_LOCALE).apply {
+        maximumFractionDigits = 0
+    }
+}
 
 fun formatDisplayRupiah(
     amount: Long,
     signMode: RupiahSignMode = RupiahSignMode.Plain,
 ): String {
-    val formatter = NumberFormat.getIntegerInstance(INDONESIAN_LOCALE).apply {
-        maximumFractionDigits = 0
-    }
+    val formatter = INTEGER_FORMATTER.get()
+        ?: NumberFormat.getIntegerInstance(INDONESIAN_LOCALE).apply { maximumFractionDigits = 0 }
     val formattedNumber = formatter.format(abs(amount))
     val prefix = when (signMode) {
         RupiahSignMode.Plain -> if (amount < 0L) "-Rp " else "Rp "
@@ -53,8 +58,11 @@ fun RupiahAmountText(
     overflow: TextOverflow = TextOverflow.Ellipsis,
     textAlign: TextAlign? = null,
 ) {
+    val formattedText = remember(amount, signMode) {
+        formatDisplayRupiah(amount = amount, signMode = signMode)
+    }
     Text(
-        text = formatDisplayRupiah(amount = amount, signMode = signMode),
+        text = formattedText,
         modifier = modifier,
         style = style,
         color = color,

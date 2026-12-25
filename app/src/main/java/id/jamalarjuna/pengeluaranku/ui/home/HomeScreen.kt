@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -33,7 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -128,6 +132,7 @@ fun HomeScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.bgBase,
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         floatingActionButton = {
             if (uiState.content is HomeContentState.Ready) {
                 TambahFab(
@@ -284,6 +289,7 @@ private fun HomeReadyContent(
     val today = remember { LocalDate.now() }
     val shortPeriod = remember(selectedMonth) { formatShortYearMonth(selectedMonth) }
     val totalTransactionCount = remember(groups) { groups.sumOf { it.items.size } }
+    val dayExpenseTotals = remember(groups) { groups.map { computeDayExpenseTotal(it.items) } }
     val isEmptyMonth = groups.isEmpty()
 
     LazyColumn(
@@ -296,7 +302,7 @@ private fun HomeReadyContent(
         ),
     ) {
         if (isEmptyMonth) {
-            item(key = "empty_hero") {
+            item(key = "empty_hero", contentType = "empty_hero") {
                 EmptyForestHeroCard(
                     periodLabel = stringResource(R.string.home_hero_period_label, shortPeriod),
                     totalExpense = summary.totalExpense,
@@ -306,7 +312,7 @@ private fun HomeReadyContent(
             }
 
             if (pendingCount > 0) {
-                item(key = "pending_banner") {
+                item(key = "pending_banner", contentType = "pending_banner") {
                     PendingQueueBanner(
                         title = stringResource(R.string.home_pending_banner_title, pendingCount),
                         subtitle = stringResource(R.string.home_pending_banner_subtitle),
@@ -316,7 +322,7 @@ private fun HomeReadyContent(
                 }
             }
 
-            item(key = "empty_card") {
+            item(key = "empty_card", contentType = "empty_card") {
                 EmptyStateCard(
                     isScanningReceipt = isScanningReceipt,
                     ocrError = ocrError,
@@ -326,7 +332,7 @@ private fun HomeReadyContent(
                 )
             }
         } else {
-            item(key = "hero") {
+            item(key = "hero", contentType = "hero") {
                 ForestHeroCard(
                     periodLabel = stringResource(R.string.home_hero_period_label, shortPeriod),
                     transactionCountLabel = stringResource(R.string.home_hero_tx_count, totalTransactionCount),
@@ -339,13 +345,13 @@ private fun HomeReadyContent(
             }
 
             if (categoryExpenses.isNotEmpty()) {
-                item(key = "category_summary") {
+                item(key = "category_summary", contentType = "category_summary") {
                     CategorySummaryCard(categoryExpenses = categoryExpenses)
                     Spacer(modifier = Modifier.height(sectionGap))
                 }
             }
 
-            item(key = "ocr_shortcut") {
+            item(key = "ocr_shortcut", contentType = "ocr_shortcut") {
                 OcrShortcutBlock(
                     isScanningReceipt = isScanningReceipt,
                     ocrError = ocrError,
@@ -356,7 +362,7 @@ private fun HomeReadyContent(
             }
 
             if (pendingCount > 0) {
-                item(key = "pending_banner") {
+                item(key = "pending_banner", contentType = "pending_banner") {
                     PendingQueueBanner(
                         title = stringResource(R.string.home_pending_banner_title, pendingCount),
                         subtitle = stringResource(R.string.home_pending_banner_subtitle),
@@ -367,8 +373,8 @@ private fun HomeReadyContent(
             }
 
             groups.forEachIndexed { groupIndex, group ->
-                val dayExpenseTotal = computeDayExpenseTotal(group.items)
-                item(key = "date-${group.date}") {
+                val dayExpenseTotal = dayExpenseTotals[groupIndex]
+                item(key = "date-${group.date}", contentType = "date_header") {
                     if (groupIndex > 0) {
                         Spacer(modifier = Modifier.height(Spacing.space16))
                     }
@@ -383,6 +389,7 @@ private fun HomeReadyContent(
                 itemsIndexed(
                     items = group.items,
                     key = { _, tx -> tx.id },
+                    contentType = { _, _ -> "transaction_row" },
                 ) { index, transaction ->
                     val isFirst = index == 0
                     val isLast = index == group.items.lastIndex
@@ -440,46 +447,48 @@ private fun Modifier.cardGroupBorder(
     isLast: Boolean,
     borderColor: Color,
     radius: androidx.compose.ui.unit.Dp,
-): Modifier = drawWithContent {
-    drawContent()
+): Modifier = drawWithCache {
     val strokePx = 1.dp.toPx()
     val half = strokePx / 2f
     val r = radius.toPx()
     val w = size.width
     val h = size.height
-    when {
-        isFirst && isLast -> drawRoundRect(
-            color = borderColor,
-            topLeft = Offset(half, half),
-            size = Size(w - strokePx, h - strokePx),
-            cornerRadius = CornerRadius(r, r),
-            style = Stroke(strokePx),
-        )
-        isFirst -> {
-            val path = Path().apply {
-                moveTo(half, h)
-                lineTo(half, r)
-                arcTo(Rect(half, half, half + 2 * r, half + 2 * r), 180f, 90f, false)
-                lineTo(w - r - half, half)
-                arcTo(Rect(w - half - 2 * r, half, w - half, half + 2 * r), 270f, 90f, false)
-                lineTo(w - half, h)
-            }
-            drawPath(path, borderColor, style = Stroke(strokePx))
+    val stroke = Stroke(strokePx)
+    val cachedPath = when {
+        isFirst && isLast -> null
+        isFirst -> Path().apply {
+            moveTo(half, h)
+            lineTo(half, r)
+            arcTo(Rect(half, half, half + 2 * r, half + 2 * r), 180f, 90f, false)
+            lineTo(w - r - half, half)
+            arcTo(Rect(w - half - 2 * r, half, w - half, half + 2 * r), 270f, 90f, false)
+            lineTo(w - half, h)
         }
-        isLast -> {
-            val path = Path().apply {
-                moveTo(half, 0f)
-                lineTo(half, h - r - half)
-                arcTo(Rect(half, h - half - 2 * r, half + 2 * r, h - half), 180f, -90f, false)
-                lineTo(w - r - half, h - half)
-                arcTo(Rect(w - half - 2 * r, h - half - 2 * r, w - half, h - half), 90f, -90f, false)
-                lineTo(w - half, 0f)
-            }
-            drawPath(path, borderColor, style = Stroke(strokePx))
+        isLast -> Path().apply {
+            moveTo(half, 0f)
+            lineTo(half, h - r - half)
+            arcTo(Rect(half, h - half - 2 * r, half + 2 * r, h - half), 180f, -90f, false)
+            lineTo(w - r - half, h - half)
+            arcTo(Rect(w - half - 2 * r, h - half - 2 * r, w - half, h - half), 90f, -90f, false)
+            lineTo(w - half, 0f)
         }
-        else -> {
-            drawLine(borderColor, Offset(half, 0f), Offset(half, h), strokePx)
-            drawLine(borderColor, Offset(w - half, 0f), Offset(w - half, h), strokePx)
+        else -> null
+    }
+    onDrawWithContent {
+        drawContent()
+        when {
+            isFirst && isLast -> drawRoundRect(
+                color = borderColor,
+                topLeft = Offset(half, half),
+                size = Size(w - strokePx, h - strokePx),
+                cornerRadius = CornerRadius(r, r),
+                style = stroke,
+            )
+            cachedPath != null -> drawPath(cachedPath, borderColor, style = stroke)
+            else -> {
+                drawLine(borderColor, Offset(half, 0f), Offset(half, h), strokePx)
+                drawLine(borderColor, Offset(w - half, 0f), Offset(w - half, h), strokePx)
+            }
         }
     }
 }

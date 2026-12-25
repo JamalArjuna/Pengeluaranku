@@ -1,36 +1,44 @@
 package id.jamalarjuna.pengeluaranku.ui.settings
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import id.jamalarjuna.pengeluaranku.R
+import id.jamalarjuna.pengeluaranku.ui.components.AppButton
+import id.jamalarjuna.pengeluaranku.ui.components.AppButtonVariant
+import id.jamalarjuna.pengeluaranku.ui.components.AppStatusBarEffect
+import id.jamalarjuna.pengeluaranku.ui.components.AppStatusBarStyle
+import id.jamalarjuna.pengeluaranku.ui.components.SubScreenNavigationIcon
+import id.jamalarjuna.pengeluaranku.ui.components.SubScreenTopBar
+import id.jamalarjuna.pengeluaranku.ui.theme.AppShapes
+import id.jamalarjuna.pengeluaranku.ui.theme.AppTheme
+import id.jamalarjuna.pengeluaranku.ui.theme.PengeluarankuTheme
+import id.jamalarjuna.pengeluaranku.ui.theme.Spacing
 
 @Composable
 fun NotificationPermissionInfoScreen(
@@ -39,104 +47,93 @@ fun NotificationPermissionInfoScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = AppTheme.colors
+
+    AppStatusBarEffect(
+        style = if (isSystemInDarkTheme()) AppStatusBarStyle.Dark else AppStatusBarStyle.Light,
+    )
+
     BackHandler(onBack = onBack)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.bgBase,
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            Row(
+            SubScreenTopBar(
+                title = stringResource(R.string.perm_info_title),
+                navigationIcon = SubScreenNavigationIcon.Back,
+                onNavigationClick = onBack,
+            )
+
+            BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .weight(1f)
+                    .fillMaxWidth(),
             ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .widthIn(min = 48.dp)
-                        .heightIn(min = 48.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = "Kembali",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-                Text(
-                    text = "Akses notifikasi",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 16.dp)
-                        .semantics { heading() },
-                )
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            ) {
-                Text(
-                    text = "Catatin membaca notifikasi dari aplikasi yang kamu pilih untuk mencatat transaksi. Datanya disimpan di HP ini dan tidak dikirim ke mana pun.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-                PermissionInfoSection(
-                    title = "Yang dibaca",
-                    body = "Judul dan isi notifikasi hanya dari aplikasi yang kamu centang di Pengaturan. Notifikasi dari aplikasi lain dilewati tanpa dibaca.",
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                PermissionInfoSection(
-                    title = "Yang disimpan",
-                    body = "Nominal, jenis transaksi, waktu, nama aplikasi sumber, dan teks asli selama status Perlu dicek. Teks asli dihapus setelah dikonfirmasi atau dibuang.",
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                PermissionInfoSection(
-                    title = "Privasi",
-                    body = "Aplikasi ini tidak memiliki izin internet. Semua data disimpan di HP ini dan tidak dicadangkan ke cloud.",
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                PermissionInfoSection(
-                    title = "Jika izin terkunci di Android 13+",
-                    body = "Untuk pemasangan di luar Play Store, buka Info aplikasi, ketuk menu titik tiga di kanan atas, pilih Izinkan setelan terbatas, lalu kembali ke Akses Notifikasi.",
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-                Button(
-                    onClick = onOpenNotificationSettings,
-                    shape = RoundedCornerShape(8.dp),
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp),
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(
+                            start = Spacing.space20,
+                            end = Spacing.space20,
+                            top = Spacing.space16,
+                            bottom = Spacing.space24,
+                        ),
+                    verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = "Buka Akses Notifikasi")
-                }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.space12),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.perm_info_intro),
+                            style = AppTheme.type.bodySmall,
+                            color = colors.textPrimary,
+                        )
 
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onOpenAppInfo,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                ) {
-                    Text(text = "Buka Info Aplikasi")
+                        PermissionInfoCard(
+                            title = stringResource(R.string.perm_info_read_title),
+                            body = stringResource(R.string.perm_info_read_body),
+                        )
+
+                        PermissionInfoCard(
+                            title = stringResource(R.string.perm_info_storage_privacy_title),
+                            body = stringResource(R.string.perm_info_storage_privacy_body),
+                        )
+
+                        PermissionWarningCard(
+                            title = stringResource(R.string.perm_info_restricted_title),
+                            body = stringResource(R.string.perm_info_restricted_body),
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Spacing.space16),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.space8),
+                    ) {
+                        AppButton(
+                            text = stringResource(R.string.perm_info_action_open_notification_settings),
+                            onClick = onOpenNotificationSettings,
+                            variant = AppButtonVariant.Primary,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        AppButton(
+                            text = stringResource(R.string.perm_info_action_open_app_info),
+                            onClick = onOpenAppInfo,
+                            variant = AppButtonVariant.Secondary,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -144,23 +141,73 @@ fun NotificationPermissionInfoScreen(
 }
 
 @Composable
-private fun PermissionInfoSection(
+private fun PermissionInfoCard(
     title: String,
     body: String,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AppShapes.radius16)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, AppShapes.radius16)
+            .padding(Spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+    ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
+            style = AppTheme.type.bodyLarge,
+            color = colors.textPrimary,
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = AppTheme.type.bodySmall,
+            color = colors.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun PermissionWarningCard(
+    title: String,
+    body: String,
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AppShapes.radius16)
+            .background(colors.stateWarningTint)
+            .border(1.dp, colors.stateWarningBorder, AppShapes.radius16)
+            .padding(Spacing.space12),
+        verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+    ) {
+        Text(
+            text = title,
+            style = AppTheme.type.label,
+            color = colors.stateWarningDark,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = body,
+            style = AppTheme.type.bodySmall,
+            color = colors.stateWarningDark,
+        )
+    }
+}
+
+@Preview(name = "Permission Info Light", showBackground = true, widthDp = 360, heightDp = 800)
+@Preview(name = "Permission Info Dark", showBackground = true, widthDp = 360, heightDp = 800, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Permission Info 1.3x", showBackground = true, widthDp = 360, heightDp = 800, fontScale = 1.3f)
+@Composable
+private fun NotificationPermissionInfoScreenPreview() {
+    PengeluarankuTheme {
+        NotificationPermissionInfoScreen(
+            onOpenNotificationSettings = {},
+            onOpenAppInfo = {},
+            onBack = {},
         )
     }
 }

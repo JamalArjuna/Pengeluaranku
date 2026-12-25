@@ -244,6 +244,7 @@ fun BadgeStatus(
     modifier: Modifier = Modifier,
     labelOverride: String? = null,
     useWarningTone: Boolean = false,
+    useErrorTone: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val (bg, fg, labelRes) = when (status) {
@@ -262,14 +263,18 @@ fun BadgeStatus(
             colors.stateIncome,
             R.string.badge_status_active,
         )
-        StatusBadgeType.Nonaktif -> if (useWarningTone) {
-            Triple(
+        StatusBadgeType.Nonaktif -> when {
+            useErrorTone -> Triple(
+                colors.stateExpenseTint,
+                colors.stateExpense,
+                R.string.badge_status_inactive,
+            )
+            useWarningTone -> Triple(
                 colors.stateWarningTint,
                 colors.stateWarningDark,
                 R.string.badge_status_inactive,
             )
-        } else {
-            Triple(
+            else -> Triple(
                 colors.bgSubtle,
                 colors.textSecondary,
                 R.string.badge_status_inactive,

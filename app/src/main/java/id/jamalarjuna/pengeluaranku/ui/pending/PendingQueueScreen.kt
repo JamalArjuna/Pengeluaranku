@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,6 +39,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -100,6 +107,7 @@ fun PendingQueueScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.bgBase,
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -146,6 +154,7 @@ fun PendingQueueScreen(
                             items(
                                 items = content.items,
                                 key = { it.transaction.id },
+                                contentType = { "pending_card" },
                             ) { item ->
                                 PendingReviewCard(
                                     item = item,
@@ -232,7 +241,8 @@ private fun PendingSkeletonCard(
             .clip(AppShapes.radius24)
             .background(colors.bgSurface)
             .border(1.dp, colors.borderSubtle, AppShapes.radius24)
-            .padding(Spacing.space16),
+            .padding(Spacing.space16)
+            .clearAndSetSemantics {},
         verticalArrangement = Arrangement.spacedBy(Spacing.space12),
     ) {
         Row(
@@ -342,6 +352,7 @@ private fun PendingErrorState(
                         text = message,
                         style = type.titleMedium,
                         color = colors.textPrimary,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         text = stringResource(R.string.home_error_sublabel),
@@ -414,6 +425,7 @@ private fun PendingEmptyState(
                         text = stringResource(R.string.pending_empty_title),
                         style = type.titleMedium,
                         color = colors.textPrimary,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         text = stringResource(R.string.pending_empty_sublabel),

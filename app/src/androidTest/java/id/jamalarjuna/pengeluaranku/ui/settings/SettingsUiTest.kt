@@ -109,7 +109,7 @@ class SettingsUiTest {
 
         composeRule.onNodeWithText("Akses notifikasi").assertIsDisplayed()
         composeRule.onNodeWithText("Yang dibaca").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Yang disimpan").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Yang disimpan & Privasi").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Jika izin terkunci di Android 13+").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Buka Akses Notifikasi").performScrollTo().assertIsDisplayed().performClick()

@@ -53,7 +53,7 @@ internal fun formatShortYearMonth(yearMonth: YearMonth): String =
 internal fun formatFullLocalDate(date: LocalDate): String =
     "${date.dayOfMonth} ${formatYearMonth(YearMonth.from(date))}"
 
-internal fun formatShortDayMonthUpper(date: LocalDate): String =
+private fun formatShortDayMonthUpper(date: LocalDate): String =
     "${date.dayOfMonth} ${INDONESIAN_MONTHS_SHORT[date.monthValue - 1].uppercase()}"
 
 internal fun formatDateGroupTitle(

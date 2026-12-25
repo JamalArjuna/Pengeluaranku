@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,6 +71,7 @@ fun TransactionRow(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
 
     val avatarBg = when (type) {
         TransactionRowType.Expense -> categoryContainerColor ?: colors.categoryMakanTint
@@ -145,7 +147,7 @@ fun TransactionRow(
                     text = merchant,
                     style = AppTheme.type.bodyLarge,
                     color = colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = if (isLargeFont) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(
@@ -314,6 +316,7 @@ fun SourceAppRow(
     showDivider: Boolean = true,
 ) {
     val colors = AppTheme.colors
+    val isLargeFont = LocalDensity.current.fontScale >= 1.5f
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -340,14 +343,14 @@ fun SourceAppRow(
                     text = appName,
                     style = AppTheme.type.bodyLarge,
                     color = colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = if (isLargeFont) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = meta,
                     style = AppTheme.type.label,
                     color = colors.textSecondary,
-                    maxLines = 1,
+                    maxLines = if (isLargeFont) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
